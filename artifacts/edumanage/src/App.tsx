@@ -106,9 +106,8 @@ function AdminRoutes() {
 function AppRouter() {
   return (
     <Switch>
-      <Route path="/" component={() => (
-        <Suspense fallback={<PageLoader />}><LandingPage /></Suspense>
-      )} />
+      {/* Specific routes first — wouter does prefix matching so "/" must be last */}
+      <Route path="/admin/:rest*" component={AdminRoutes} />
       <Route path="/login" component={() => (
         <Suspense fallback={<PageLoader />}><LoginPage /></Suspense>
       )} />
@@ -122,8 +121,10 @@ function AppRouter() {
           <StubPage title="Portail Étudiant" subtitle="Le portail étudiant est en cours de développement. Il sera disponible prochainement." />
         </Suspense>
       )} />
-      <Route path="/admin/:rest*" component={AdminRoutes} />
-      <Route component={() => <Redirect to="/" />} />
+      {/* "/" must be last — it prefix-matches everything */}
+      <Route path="/" component={() => (
+        <Suspense fallback={<PageLoader />}><LandingPage /></Suspense>
+      )} />
     </Switch>
   );
 }
