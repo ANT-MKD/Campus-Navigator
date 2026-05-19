@@ -111,7 +111,7 @@ export default function RelevesPage() {
         </div>
       )}
 
-      <DataTable columns={columns} data={RELEVES as unknown as Record<string, unknown>[]} searchable searchPlaceholder="Rechercher un étudiant..." />
+      <DataTable columns={columns as unknown as Column<Record<string, unknown>>[]} data={RELEVES as unknown as Record<string, unknown>[]} searchable searchPlaceholder="Rechercher un étudiant..." />
 
       {/* Preview modal */}
       {previewOpen && (

@@ -53,49 +53,41 @@ function AdminRoutes() {
     <AdminLayout>
       <Suspense fallback={<PageLoader />}>
         <Switch>
-          <Route path="/admin" component={() => <Redirect to="/admin/dashboard" />} />
-          <Route path="/admin/dashboard" component={DashboardPage} />
-          <Route path="/admin/filieres" component={FilieresPage} />
+          {/* More specific routes FIRST to avoid wouter prefix-matching the base route */}
           <Route path="/admin/filieres/new" component={() => <FilieresFormPage />} />
           <Route path="/admin/filieres/:id/edit">
             {(params) => <FilieresFormPage id={params.id} />}
           </Route>
-          <Route path="/admin/niveaux" component={NiveauxPage} />
-          <Route path="/admin/niveaux/new" component={() => <NiveauxPage />} />
-          <Route path="/admin/semestres" component={SemestresPage} />
-          <Route path="/admin/semestres/new" component={() => <SemestresPage />} />
-          <Route path="/admin/classes" component={ClassesPage} />
-          <Route path="/admin/classes/new" component={() => <ClassesPage />} />
-          <Route path="/admin/salles" component={SallesPage} />
-          <Route path="/admin/salles/new" component={() => <SallesPage />} />
-          <Route path="/admin/ues" component={UEsPage} />
-          <Route path="/admin/ues/new" component={() => <UEsPage />} />
-          <Route path="/admin/ecs" component={ECsPage} />
-          <Route path="/admin/ecs/new" component={() => <ECsPage />} />
-          <Route path="/admin/schedule" component={SchedulePage} />
-          <Route path="/admin/schedule/new" component={() => <SchedulePage />} />
-          <Route path="/admin/students" component={StudentsPage} />
           <Route path="/admin/students/new" component={AddStudentPage} />
           <Route path="/admin/students/:id">
             {(params) => <StudentDossierPage id={params.id} />}
           </Route>
-          <Route path="/admin/teachers" component={TeachersPage} />
-          <Route path="/admin/teachers/new" component={() => <TeachersPage />} />
           <Route path="/admin/teachers/:id">
             {(params) => <TeacherDossierPage id={params.id} />}
           </Route>
+          <Route path="/admin/paiements/new" component={AddPaiementPage} />
+          {/* Base routes after their specific sub-routes */}
+          <Route path="/admin/dashboard" component={DashboardPage} />
+          <Route path="/admin/filieres" component={FilieresPage} />
+          <Route path="/admin/niveaux" component={NiveauxPage} />
+          <Route path="/admin/semestres" component={SemestresPage} />
+          <Route path="/admin/classes" component={ClassesPage} />
+          <Route path="/admin/salles" component={SallesPage} />
+          <Route path="/admin/ues" component={UEsPage} />
+          <Route path="/admin/ecs" component={ECsPage} />
+          <Route path="/admin/schedule" component={SchedulePage} />
+          <Route path="/admin/students" component={StudentsPage} />
+          <Route path="/admin/teachers" component={TeachersPage} />
           <Route path="/admin/notes" component={NotesPage} />
           <Route path="/admin/moyennes" component={MoyennesPage} />
           <Route path="/admin/releves" component={RelevesPage} />
           <Route path="/admin/frais" component={FraisPage} />
-          <Route path="/admin/frais/new" component={() => <FraisPage />} />
           <Route path="/admin/paiements" component={PaiementsPage} />
-          <Route path="/admin/paiements/new" component={AddPaiementPage} />
           <Route path="/admin/vacations" component={VacationsPage} />
-          <Route path="/admin/vacations/new" component={() => <VacationsPage />} />
           <Route path="/admin/transactions" component={TransactionsPage} />
-          <Route path="/admin/transactions/new" component={() => <TransactionsPage />} />
           <Route path="/admin/settings" component={SettingsPage} />
+          {/* /admin redirect must be last among admin routes */}
+          <Route path="/admin" component={() => <Redirect to="/admin/dashboard" />} />
           <Route component={() => <Redirect to="/admin/dashboard" />} />
         </Switch>
       </Suspense>

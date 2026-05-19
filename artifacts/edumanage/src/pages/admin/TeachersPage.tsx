@@ -1,11 +1,27 @@
+import { useState } from "react";
 import { useLocation } from "wouter";
-import { Plus, Eye, Pencil, Users } from "lucide-react";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { z } from "zod";
+import { Plus, Eye, Pencil, Users, Save } from "lucide-react";
 import { PageHeader } from "@/components/admin/PageHeader";
 import { KPICard } from "@/components/admin/KPICard";
 import { DataTable, Column } from "@/components/admin/DataTable";
 import { UserAvatar } from "@/components/admin/UserAvatar";
+import { FormModal } from "@/components/admin/FormModal";
 import { ENSEIGNANTS } from "@/data/mockData";
 import { formatCFA } from "@/lib/utils";
+
+const schema = z.object({
+  prenom: z.string().min(2, "Prénom requis"),
+  nom: z.string().min(2, "Nom requis"),
+  email: z.string().email("Email invalide"),
+  telephone: z.string().min(8, "Téléphone requis"),
+  specialite: z.string().min(2, "Spécialité requise"),
+  grade: z.enum(["Permanent", "Vacataire", "Contractuel"]),
+  tauxHoraire: z.coerce.number().min(0, "Taux requis"),
+});
+type FormData = z.infer<typeof schema>;
 
 type Enseignant = typeof ENSEIGNANTS[0];
 
@@ -17,8 +33,16 @@ const GRADE_COLORS: Record<string, { bg: string; text: string }> = {
 
 export default function TeachersPage() {
   const [, setLocation] = useLocation();
+  const [showModal, setShowModal] = useState(false);
   const permanents = ENSEIGNANTS.filter((e) => e.grade === "Permanent").length;
   const vacataires = ENSEIGNANTS.filter((e) => e.grade === "Vacataire").length;
+
+  const form = useForm<FormData>({
+    resolver: zodResolver(schema),
+    defaultValues: { prenom: "", nom: "", email: "", telephone: "", specialite: "", grade: "Vacataire", tauxHoraire: 15000 },
+  });
+
+  const onSubmit = (data: FormData) => { console.log("Enseignant saved:", data); setShowModal(false); };
 
   const columns: Column<Enseignant>[] = [
     {
@@ -104,7 +128,7 @@ export default function TeachersPage() {
         subtitle={`${ENSEIGNANTS.length} enseignants · ${permanents} permanents · ${vacataires} vacataires`}
         actions={
           <button
-            onClick={() => setLocation("/admin/teachers/new")}
+            onClick={() => { form.reset(); setShowModal(true); }}
             className="flex items-center gap-2 px-4 py-2 bg-primary text-white rounded-xl text-sm font-medium hover:bg-primary/90 transition-colors"
           >
             <Plus size={15} /> Ajouter un Enseignant
@@ -123,6 +147,57 @@ export default function TeachersPage() {
         searchPlaceholder="Rechercher un enseignant..."
         onRowClick={(r) => setLocation(`/admin/teachers/${(r as unknown as Enseignant).id}`)}
       />
+
+      <FormModal open={showModal} onClose={() => setShowModal(false)} title="Ajouter un enseignant" subtitle="Renseignez les informations du nouvel enseignant" size="lg">
+        <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+          <div className="grid grid-cols-2 gap-4">
+            <div>
+              <label className="block text-xs font-medium text-muted-foreground mb-1.5">Prénom *</label>
+              <input {...form.register("prenom")} placeholder="ex: Cheikh" className="w-full px-3 py-2.5 text-sm border border-border rounded-xl bg-background focus:outline-none focus:ring-2 focus:ring-primary/30" />
+              {form.formState.errors.prenom && <p className="text-xs text-red-500 mt-1">{form.formState.errors.prenom.message}</p>}
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-muted-foreground mb-1.5">Nom *</label>
+              <input {...form.register("nom")} placeholder="ex: FALL" className="w-full px-3 py-2.5 text-sm border border-border rounded-xl bg-background focus:outline-none focus:ring-2 focus:ring-primary/30 uppercase" />
+              {form.formState.errors.nom && <p className="text-xs text-red-500 mt-1">{form.formState.errors.nom.message}</p>}
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-muted-foreground mb-1.5">Email *</label>
+              <input {...form.register("email")} type="email" placeholder="ex: cheikh.fall@univ.sn" className="w-full px-3 py-2.5 text-sm border border-border rounded-xl bg-background focus:outline-none focus:ring-2 focus:ring-primary/30" />
+              {form.formState.errors.email && <p className="text-xs text-red-500 mt-1">{form.formState.errors.email.message}</p>}
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-muted-foreground mb-1.5">Téléphone *</label>
+              <input {...form.register("telephone")} placeholder="ex: 77 123 45 67" className="w-full px-3 py-2.5 text-sm border border-border rounded-xl bg-background focus:outline-none focus:ring-2 focus:ring-primary/30" />
+              {form.formState.errors.telephone && <p className="text-xs text-red-500 mt-1">{form.formState.errors.telephone.message}</p>}
+            </div>
+            <div className="col-span-2">
+              <label className="block text-xs font-medium text-muted-foreground mb-1.5">Spécialité *</label>
+              <input {...form.register("specialite")} placeholder="ex: Informatique, Mathématiques..." className="w-full px-3 py-2.5 text-sm border border-border rounded-xl bg-background focus:outline-none focus:ring-2 focus:ring-primary/30" />
+              {form.formState.errors.specialite && <p className="text-xs text-red-500 mt-1">{form.formState.errors.specialite.message}</p>}
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-muted-foreground mb-1.5">Grade *</label>
+              <select {...form.register("grade")} className="w-full px-3 py-2.5 text-sm border border-border rounded-xl bg-background focus:outline-none focus:ring-2 focus:ring-primary/30">
+                <option value="Permanent">Permanent</option>
+                <option value="Vacataire">Vacataire</option>
+                <option value="Contractuel">Contractuel</option>
+              </select>
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-muted-foreground mb-1.5">Taux horaire (FCFA) *</label>
+              <input {...form.register("tauxHoraire")} type="number" min={0} className="w-full px-3 py-2.5 text-sm border border-border rounded-xl bg-background focus:outline-none focus:ring-2 focus:ring-primary/30" />
+              {form.formState.errors.tauxHoraire && <p className="text-xs text-red-500 mt-1">{form.formState.errors.tauxHoraire.message}</p>}
+            </div>
+          </div>
+          <div className="flex gap-3 pt-2">
+            <button type="submit" className="flex items-center gap-2 px-5 py-2.5 bg-primary text-white rounded-xl text-sm font-medium hover:bg-primary/90 transition-colors">
+              <Save size={14} /> Ajouter l'enseignant
+            </button>
+            <button type="button" onClick={() => setShowModal(false)} className="px-5 py-2.5 border border-border rounded-xl text-sm hover:bg-muted transition-colors">Annuler</button>
+          </div>
+        </form>
+      </FormModal>
     </div>
   );
 }
