@@ -1,5 +1,6 @@
+import { useState, useMemo } from "react";
 import { useLocation } from "wouter";
-import { Plus, Eye, Pencil, MoreVertical, Download, Users, AlertTriangle, UserX } from "lucide-react";
+import { Plus, Eye, Pencil, MoreVertical, Download, Users, AlertTriangle, UserX, X } from "lucide-react";
 import { PageHeader } from "@/components/admin/PageHeader";
 import { KPICard } from "@/components/admin/KPICard";
 import { DataTable, Column } from "@/components/admin/DataTable";
@@ -10,10 +11,66 @@ import { formatCFA } from "@/lib/utils";
 
 type Etudiant = typeof ETUDIANTS[0];
 
+const STATUT_OPTIONS = [
+  { value: "", label: "Tous les statuts" },
+  { value: "inscrit", label: "Inscrit" },
+  { value: "suspendu", label: "Suspendu" },
+  { value: "exclu", label: "Exclu" },
+  { value: "diplome", label: "Diplômé" },
+];
+
+const ANNEE_OPTIONS = [
+  { value: "", label: "Toutes les années" },
+  { value: "2025-2026", label: "2025-2026" },
+  { value: "2024-2025", label: "2024-2025" },
+];
+
+function FilterChip({ label, onRemove }: { label: string; onRemove: () => void }) {
+  return (
+    <span className="flex items-center gap-1 text-xs bg-primary/10 text-primary px-2.5 py-1 rounded-full font-medium">
+      {label}
+      <button onClick={onRemove} className="hover:text-red-500 transition-colors ml-0.5">
+        <X size={10} />
+      </button>
+    </span>
+  );
+}
+
 export default function StudentsPage() {
   const [, setLocation] = useLocation();
+
+  // Filters
+  const [filiereFilter, setFiliereFilter] = useState("");
+  const [statutFilter, setStatutFilter] = useState("");
+  const [anneeFilter, setAnneeFilter] = useState("");
+  const [impayesOnly, setImpayesOnly] = useState(false);
+  const [sexeFilter, setSexeFilter] = useState("");
+
+  const filteredData = useMemo(() => {
+    return ETUDIANTS.filter((e) => {
+      if (filiereFilter && e.filiereId !== filiereFilter) return false;
+      if (statutFilter && e.statut !== statutFilter) return false;
+      if (anneeFilter && e.annee !== anneeFilter) return false;
+      if (impayesOnly && e.soldeDu === 0) return false;
+      if (sexeFilter && e.sexe !== sexeFilter) return false;
+      return true;
+    });
+  }, [filiereFilter, statutFilter, anneeFilter, impayesOnly, sexeFilter]);
+
   const impayés = ETUDIANTS.filter((e) => e.soldeDu > 0).length;
   const suspendus = ETUDIANTS.filter((e) => e.statut === "suspendu").length;
+
+  const activeFiltersCount = [filiereFilter, statutFilter, anneeFilter, sexeFilter, impayesOnly].filter(Boolean).length;
+
+  const clearFilters = () => {
+    setFiliereFilter("");
+    setStatutFilter("");
+    setAnneeFilter("");
+    setImpayesOnly(false);
+    setSexeFilter("");
+  };
+
+  const activeFiliereLabel = FILIERES.find((f) => f.id === filiereFilter)?.code;
 
   const columns: Column<Etudiant>[] = [
     {
@@ -41,6 +98,8 @@ export default function StudentsPage() {
     },
     { key: "classe", header: "Classe", render: (r) => <span className="text-xs font-semibold px-2 py-0.5 bg-muted rounded-lg">{r.classe}</span> },
     { key: "filiere", header: "Filière", render: (r) => <span className="text-xs text-muted-foreground">{r.filiere}</span> },
+    { key: "sexe", header: "Sexe", render: (r) => <span className="text-xs text-muted-foreground">{r.sexe === "M" ? "Masculin" : "Féminin"}</span> },
+    { key: "annee", header: "Année", render: (r) => <span className="text-xs text-muted-foreground">{r.annee}</span> },
     { key: "statut", header: "Statut", render: (r) => <StatusBadge status={r.statut} /> },
     {
       key: "soldeDu",
@@ -75,6 +134,97 @@ export default function StudentsPage() {
     },
   ];
 
+  const filterPanel = (
+    <div className="p-4 space-y-4">
+      <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-3">
+        {/* Filière */}
+        <div>
+          <label className="block text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-1.5">Filière</label>
+          <select
+            value={filiereFilter}
+            onChange={(e) => setFiliereFilter(e.target.value)}
+            className="w-full px-3 py-2 text-sm border border-border rounded-lg bg-background focus:outline-none focus:ring-2 focus:ring-primary/30"
+            data-testid="filter-filiere"
+          >
+            <option value="">Toutes</option>
+            {FILIERES.map((f) => <option key={f.id} value={f.id}>{f.code} – {f.nom}</option>)}
+          </select>
+        </div>
+
+        {/* Statut */}
+        <div>
+          <label className="block text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-1.5">Statut</label>
+          <select
+            value={statutFilter}
+            onChange={(e) => setStatutFilter(e.target.value)}
+            className="w-full px-3 py-2 text-sm border border-border rounded-lg bg-background focus:outline-none focus:ring-2 focus:ring-primary/30"
+            data-testid="filter-statut"
+          >
+            {STATUT_OPTIONS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+          </select>
+        </div>
+
+        {/* Sexe */}
+        <div>
+          <label className="block text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-1.5">Sexe</label>
+          <select
+            value={sexeFilter}
+            onChange={(e) => setSexeFilter(e.target.value)}
+            className="w-full px-3 py-2 text-sm border border-border rounded-lg bg-background focus:outline-none focus:ring-2 focus:ring-primary/30"
+            data-testid="filter-sexe"
+          >
+            <option value="">Tous</option>
+            <option value="M">Masculin</option>
+            <option value="F">Féminin</option>
+          </select>
+        </div>
+
+        {/* Année */}
+        <div>
+          <label className="block text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-1.5">Année académ.</label>
+          <select
+            value={anneeFilter}
+            onChange={(e) => setAnneeFilter(e.target.value)}
+            className="w-full px-3 py-2 text-sm border border-border rounded-lg bg-background focus:outline-none focus:ring-2 focus:ring-primary/30"
+            data-testid="filter-annee"
+          >
+            {ANNEE_OPTIONS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+          </select>
+        </div>
+
+        {/* Impayés toggle */}
+        <div className="flex flex-col justify-between">
+          <label className="block text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-1.5">Impayés</label>
+          <button
+            onClick={() => setImpayesOnly((v) => !v)}
+            className={`flex items-center gap-2 px-3 py-2 text-sm border rounded-lg font-medium transition-all ${
+              impayesOnly
+                ? "bg-red-50 border-red-300 text-red-600 dark:bg-red-950 dark:border-red-700 dark:text-red-300"
+                : "border-border text-muted-foreground hover:bg-muted"
+            }`}
+            data-testid="filter-impayes"
+          >
+            <span className={`w-4 h-4 rounded border flex items-center justify-center transition-colors ${impayesOnly ? "bg-red-500 border-red-500" : "border-border"}`}>
+              {impayesOnly && <span className="text-white text-[10px]">✓</span>}
+            </span>
+            Avec impayés seulement
+          </button>
+        </div>
+      </div>
+
+      {/* Active filter chips */}
+      {activeFiltersCount > 0 && (
+        <div className="flex flex-wrap gap-2 pt-1">
+          {activeFiliereLabel && <FilterChip label={`Filière : ${activeFiliereLabel}`} onRemove={() => setFiliereFilter("")} />}
+          {statutFilter && <FilterChip label={`Statut : ${statutFilter}`} onRemove={() => setStatutFilter("")} />}
+          {sexeFilter && <FilterChip label={`Sexe : ${sexeFilter === "M" ? "Masculin" : "Féminin"}`} onRemove={() => setSexeFilter("")} />}
+          {anneeFilter && <FilterChip label={`Année : ${anneeFilter}`} onRemove={() => setAnneeFilter("")} />}
+          {impayesOnly && <FilterChip label="Impayés uniquement" onRemove={() => setImpayesOnly(false)} />}
+        </div>
+      )}
+    </div>
+  );
+
   return (
     <div>
       <PageHeader
@@ -96,24 +246,31 @@ export default function StudentsPage() {
           </div>
         }
       />
+
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
         <KPICard icon={Users} label="Total inscrits" value={ETUDIANTS.length} accentColor="#4f46e5" />
         <KPICard icon={Users} label="Nouveaux ce mois" value="12" trend="+4 vs mois préc." trendDirection="up" accentColor="#10b981" />
-        <KPICard icon={AlertTriangle} label="Avec impayés" value={impayés} accentColor="#ef4444" />
+        <KPICard
+          icon={AlertTriangle}
+          label="Avec impayés"
+          value={impayés}
+          accentColor="#ef4444"
+          onClick={() => { setImpayesOnly(true); }}
+        />
         <KPICard icon={UserX} label="Suspendus" value={suspendus} accentColor="#64748b" />
       </div>
+
       <DataTable
         columns={columns}
-        data={ETUDIANTS as unknown as Record<string, unknown>[]}
+        data={filteredData as unknown as Record<string, unknown>[]}
         searchable
-        searchPlaceholder="Rechercher par nom ou matricule..."
+        searchPlaceholder="Rechercher par nom, matricule, email..."
         onRowClick={(r) => setLocation(`/admin/students/${(r as unknown as Etudiant).id}`)}
-        headerActions={
-          <select className="px-3 py-2 text-xs border border-border rounded-xl bg-background focus:outline-none">
-            <option value="">Toutes les filières</option>
-            {FILIERES.map((f) => <option key={f.id} value={f.id}>{f.code}</option>)}
-          </select>
-        }
+        filterPanel={filterPanel}
+        activeFiltersCount={activeFiltersCount}
+        onClearFilters={clearFilters}
+        emptyMessage="Aucun étudiant ne correspond aux filtres sélectionnés"
+        pageSize={10}
       />
     </div>
   );
