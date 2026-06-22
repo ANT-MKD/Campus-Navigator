@@ -1,23 +1,20 @@
 import { useLocation } from "wouter";
 import { useForm } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
-import { z } from "zod";
 import { ArrowLeft, Save } from "lucide-react";
 import { PageHeader } from "@/components/admin/PageHeader";
 import { UES, ENSEIGNANTS } from "@/data/mockData";
 
-const schema = z.object({
-  code: z.string().min(2, "Code requis"),
-  libelle: z.string().min(3, "Libellé requis"),
-  ueId: z.string().min(1, "UE parente requise"),
-  coeff: z.coerce.number().min(1, "Coefficient requis"),
-  credits: z.coerce.number().min(1, "Crédits requis"),
-  volCm: z.coerce.number().min(0),
-  volTd: z.coerce.number().min(0),
-  volTp: z.coerce.number().min(0),
-  responsableId: z.string().min(1, "Responsable requis"),
-});
-type FormData = z.infer<typeof schema>;
+interface FormData {
+  code: string;
+  libelle: string;
+  ueId: string;
+  coeff: number;
+  credits: number;
+  volCm: number;
+  volTd: number;
+  volTp: number;
+  responsableId: string;
+}
 
 interface Props { id?: string; }
 
@@ -25,8 +22,7 @@ export default function ECFormPage({ id }: Props) {
   const [, setLocation] = useLocation();
   const isEdit = !!id;
 
-  const form = useForm<FormData>({
-    resolver: zodResolver(schema),
+  const { register, handleSubmit, formState: { errors } } = useForm<FormData>({
     defaultValues: { code: "", libelle: "", ueId: "", coeff: 2, credits: 2, volCm: 30, volTd: 15, volTp: 0, responsableId: "" },
   });
 
@@ -50,68 +46,63 @@ export default function ECFormPage({ id }: Props) {
         }
       />
       <div className="max-w-2xl">
-        <form onSubmit={form.handleSubmit(onSubmit)} className="bg-card border border-border rounded-xl p-6 space-y-5" style={{ boxShadow: "var(--shadow-sm)" }}>
+        <form onSubmit={handleSubmit(onSubmit)} className="bg-card border border-border rounded-xl p-6 space-y-5" style={{ boxShadow: "var(--shadow-sm)" }}>
           <div className="grid grid-cols-2 gap-4">
             <div>
               <label className="block text-xs font-medium text-muted-foreground mb-1.5">Code EC *</label>
-              <input {...form.register("code")} placeholder="ex: EC-INFO1011" className={`${inputClass} uppercase font-mono`} />
-              {form.formState.errors.code && <p className="text-xs text-red-500 mt-1">{form.formState.errors.code.message}</p>}
+              <input {...register("code", { required: "Code requis", minLength: { value: 2, message: "Minimum 2 caractères" } })} placeholder="ex: EC-INFO1011" className={`${inputClass} uppercase font-mono`} />
+              {errors.code && <p className="text-xs text-red-500 mt-1">{errors.code.message}</p>}
             </div>
             <div>
               <label className="block text-xs font-medium text-muted-foreground mb-1.5">UE Parente *</label>
-              <select {...form.register("ueId")} className={inputClass}>
+              <select {...register("ueId", { required: "UE parente requise" })} className={inputClass}>
                 <option value="">Sélectionner une UE</option>
                 {UES.map((u) => <option key={u.id} value={u.id}>{u.code} — {u.libelle}</option>)}
               </select>
-              {form.formState.errors.ueId && <p className="text-xs text-red-500 mt-1">{form.formState.errors.ueId.message}</p>}
+              {errors.ueId && <p className="text-xs text-red-500 mt-1">{errors.ueId.message}</p>}
             </div>
             <div className="col-span-2">
               <label className="block text-xs font-medium text-muted-foreground mb-1.5">Libellé de l'EC *</label>
-              <input {...form.register("libelle")} placeholder="ex: Architecture des Ordinateurs" className={inputClass} />
-              {form.formState.errors.libelle && <p className="text-xs text-red-500 mt-1">{form.formState.errors.libelle.message}</p>}
+              <input {...register("libelle", { required: "Libellé requis", minLength: { value: 3, message: "Minimum 3 caractères" } })} placeholder="ex: Architecture des Ordinateurs" className={inputClass} />
+              {errors.libelle && <p className="text-xs text-red-500 mt-1">{errors.libelle.message}</p>}
             </div>
-
             <div className="col-span-2">
               <p className="text-xs font-semibold text-foreground mb-3 uppercase tracking-wide">Pondération</p>
               <div className="grid grid-cols-2 gap-4">
                 <div>
                   <label className="block text-xs font-medium text-muted-foreground mb-1.5">Coefficient *</label>
-                  <input {...form.register("coeff")} type="number" min={1} max={10} className={inputClass} />
-                  {form.formState.errors.coeff && <p className="text-xs text-red-500 mt-1">{form.formState.errors.coeff.message}</p>}
+                  <input {...register("coeff", { required: true, valueAsNumber: true, min: 1 })} type="number" min={1} max={10} className={inputClass} />
                 </div>
                 <div>
                   <label className="block text-xs font-medium text-muted-foreground mb-1.5">Crédits ECTS *</label>
-                  <input {...form.register("credits")} type="number" min={1} max={20} className={inputClass} />
-                  {form.formState.errors.credits && <p className="text-xs text-red-500 mt-1">{form.formState.errors.credits.message}</p>}
+                  <input {...register("credits", { required: true, valueAsNumber: true, min: 1 })} type="number" min={1} max={20} className={inputClass} />
                 </div>
               </div>
             </div>
-
             <div className="col-span-2">
               <p className="text-xs font-semibold text-foreground mb-3 uppercase tracking-wide">Volumes horaires</p>
               <div className="grid grid-cols-3 gap-4">
                 <div>
                   <label className="block text-xs font-medium text-muted-foreground mb-1.5">CM (heures)</label>
-                  <input {...form.register("volCm")} type="number" min={0} className={inputClass} />
+                  <input {...register("volCm", { valueAsNumber: true, min: 0 })} type="number" min={0} className={inputClass} />
                 </div>
                 <div>
                   <label className="block text-xs font-medium text-muted-foreground mb-1.5">TD (heures)</label>
-                  <input {...form.register("volTd")} type="number" min={0} className={inputClass} />
+                  <input {...register("volTd", { valueAsNumber: true, min: 0 })} type="number" min={0} className={inputClass} />
                 </div>
                 <div>
                   <label className="block text-xs font-medium text-muted-foreground mb-1.5">TP (heures)</label>
-                  <input {...form.register("volTp")} type="number" min={0} className={inputClass} />
+                  <input {...register("volTp", { valueAsNumber: true, min: 0 })} type="number" min={0} className={inputClass} />
                 </div>
               </div>
             </div>
-
             <div className="col-span-2">
               <label className="block text-xs font-medium text-muted-foreground mb-1.5">Enseignant responsable *</label>
-              <select {...form.register("responsableId")} className={inputClass}>
+              <select {...register("responsableId", { required: "Responsable requis" })} className={inputClass}>
                 <option value="">Sélectionner un enseignant</option>
                 {ENSEIGNANTS.map((e) => <option key={e.id} value={e.id}>{e.prenom} {e.nom} — {e.specialite}</option>)}
               </select>
-              {form.formState.errors.responsableId && <p className="text-xs text-red-500 mt-1">{form.formState.errors.responsableId.message}</p>}
+              {errors.responsableId && <p className="text-xs text-red-500 mt-1">{errors.responsableId.message}</p>}
             </div>
           </div>
           <div className="flex gap-3 pt-2 border-t border-border">

@@ -1,18 +1,15 @@
 import { useLocation } from "wouter";
 import { useForm } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
-import { z } from "zod";
 import { ArrowLeft, Save } from "lucide-react";
 import { PageHeader } from "@/components/admin/PageHeader";
 import { FILIERES } from "@/data/mockData";
 
-const schema = z.object({
-  nom: z.string().min(2, "Nom requis"),
-  alias: z.string().min(1, "Alias requis").max(8),
-  cycle: z.enum(["Licence", "Master", "BTS", "Doctorat"]),
-  filiereId: z.string().min(1, "Filière requise"),
-});
-type FormData = z.infer<typeof schema>;
+interface FormData {
+  nom: string;
+  alias: string;
+  cycle: "Licence" | "Master" | "BTS" | "Doctorat";
+  filiereId: string;
+}
 
 interface Props { id?: string; }
 
@@ -20,8 +17,7 @@ export default function NiveauFormPage({ id }: Props) {
   const [, setLocation] = useLocation();
   const isEdit = !!id;
 
-  const form = useForm<FormData>({
-    resolver: zodResolver(schema),
+  const { register, handleSubmit, formState: { errors } } = useForm<FormData>({
     defaultValues: { nom: "", alias: "", cycle: "Licence", filiereId: "" },
   });
 
@@ -45,21 +41,21 @@ export default function NiveauFormPage({ id }: Props) {
         }
       />
       <div className="max-w-2xl">
-        <form onSubmit={form.handleSubmit(onSubmit)} className="bg-card border border-border rounded-xl p-6 space-y-5" style={{ boxShadow: "var(--shadow-sm)" }}>
+        <form onSubmit={handleSubmit(onSubmit)} className="bg-card border border-border rounded-xl p-6 space-y-5" style={{ boxShadow: "var(--shadow-sm)" }}>
           <div className="grid grid-cols-2 gap-4">
             <div className="col-span-2">
               <label className="block text-xs font-medium text-muted-foreground mb-1.5">Nom du niveau *</label>
-              <input {...form.register("nom")} placeholder="ex: Licence 1" className={inputClass} />
-              {form.formState.errors.nom && <p className="text-xs text-red-500 mt-1">{form.formState.errors.nom.message}</p>}
+              <input {...register("nom", { required: "Nom requis", minLength: { value: 2, message: "Minimum 2 caractères" } })} placeholder="ex: Licence 1" className={inputClass} />
+              {errors.nom && <p className="text-xs text-red-500 mt-1">{errors.nom.message}</p>}
             </div>
             <div>
               <label className="block text-xs font-medium text-muted-foreground mb-1.5">Alias *</label>
-              <input {...form.register("alias")} placeholder="ex: L1" className={`${inputClass} uppercase font-mono`} />
-              {form.formState.errors.alias && <p className="text-xs text-red-500 mt-1">{form.formState.errors.alias.message}</p>}
+              <input {...register("alias", { required: "Alias requis", maxLength: { value: 8, message: "Maximum 8 caractères" } })} placeholder="ex: L1" className={`${inputClass} uppercase font-mono`} />
+              {errors.alias && <p className="text-xs text-red-500 mt-1">{errors.alias.message}</p>}
             </div>
             <div>
               <label className="block text-xs font-medium text-muted-foreground mb-1.5">Cycle LMD *</label>
-              <select {...form.register("cycle")} className={inputClass}>
+              <select {...register("cycle")} className={inputClass}>
                 <option value="Licence">Licence</option>
                 <option value="Master">Master</option>
                 <option value="BTS">BTS</option>
@@ -68,11 +64,11 @@ export default function NiveauFormPage({ id }: Props) {
             </div>
             <div className="col-span-2">
               <label className="block text-xs font-medium text-muted-foreground mb-1.5">Filière *</label>
-              <select {...form.register("filiereId")} className={inputClass}>
+              <select {...register("filiereId", { required: "Filière requise" })} className={inputClass}>
                 <option value="">Sélectionner une filière</option>
                 {FILIERES.map((f) => <option key={f.id} value={f.id}>{f.code} — {f.nom}</option>)}
               </select>
-              {form.formState.errors.filiereId && <p className="text-xs text-red-500 mt-1">{form.formState.errors.filiereId.message}</p>}
+              {errors.filiereId && <p className="text-xs text-red-500 mt-1">{errors.filiereId.message}</p>}
             </div>
           </div>
           <div className="flex gap-3 pt-2 border-t border-border">

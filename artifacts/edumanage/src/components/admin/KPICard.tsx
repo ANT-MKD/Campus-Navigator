@@ -1,4 +1,4 @@
-import { TrendingUp, TrendingDown } from "lucide-react";
+import { TrendingUp, TrendingDown, Minus } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 interface KPICardProps {
@@ -8,48 +8,92 @@ interface KPICardProps {
   trend?: string;
   trendDirection?: "up" | "down" | "neutral";
   accentColor?: string;
+  subtitle?: string;
   onClick?: () => void;
 }
 
-export function KPICard({ icon: Icon, label, value, trend, trendDirection = "neutral", accentColor = "#4f46e5", onClick }: KPICardProps) {
+export function KPICard({
+  icon: Icon,
+  label,
+  value,
+  trend,
+  trendDirection = "neutral",
+  accentColor = "#4f46e5",
+  subtitle,
+  onClick,
+}: KPICardProps) {
+  const trendColors = {
+    up: { bg: "bg-emerald-50 dark:bg-emerald-950/60", text: "text-emerald-600 dark:text-emerald-400" },
+    down: { bg: "bg-red-50 dark:bg-red-950/60", text: "text-red-600 dark:text-red-400" },
+    neutral: { bg: "bg-muted", text: "text-muted-foreground" },
+  };
+  const tc = trendColors[trendDirection];
+
   return (
     <div
       className={cn(
-        "bg-card border border-border rounded-xl p-6 transition-all duration-200 hover:-translate-y-1 hover:shadow-lg",
+        "relative bg-card border border-border rounded-2xl overflow-hidden transition-all duration-200",
+        "hover:-translate-y-1 hover:shadow-xl",
         onClick && "cursor-pointer"
       )}
       onClick={onClick}
       style={{ boxShadow: "var(--shadow-sm)" }}
       data-testid="kpi-card"
     >
-      <div className="flex items-start justify-between">
-        <div
-          className="w-12 h-12 rounded-xl flex items-center justify-center flex-shrink-0"
-          style={{ backgroundColor: `${accentColor}15` }}
-        >
-          <Icon size={22} style={{ color: accentColor }} />
-        </div>
-        {trend && (
+      {/* Colored accent bar at top */}
+      <div
+        className="absolute top-0 left-0 right-0 h-1 rounded-t-2xl"
+        style={{ background: `linear-gradient(90deg, ${accentColor}, ${accentColor}99)` }}
+      />
+
+      <div className="p-5 pt-6">
+        <div className="flex items-start justify-between mb-4">
+          {/* Icon container */}
           <div
-            className={cn(
-              "flex items-center gap-1 text-xs font-medium px-2 py-1 rounded-full",
-              trendDirection === "up" && "bg-emerald-50 text-emerald-600 dark:bg-emerald-950 dark:text-emerald-400",
-              trendDirection === "down" && "bg-red-50 text-red-600 dark:bg-red-950 dark:text-red-400",
-              trendDirection === "neutral" && "bg-muted text-muted-foreground"
-            )}
+            className="w-11 h-11 rounded-xl flex items-center justify-center flex-shrink-0 shadow-sm"
+            style={{
+              background: `linear-gradient(135deg, ${accentColor}22, ${accentColor}10)`,
+              border: `1px solid ${accentColor}25`,
+            }}
           >
-            {trendDirection === "up" && <TrendingUp size={12} />}
-            {trendDirection === "down" && <TrendingDown size={12} />}
-            {trend}
+            <Icon size={20} style={{ color: accentColor }} />
           </div>
-        )}
-      </div>
-      <div className="mt-4">
-        <div className="text-2xl font-bold text-foreground" style={{ fontFamily: "Outfit, sans-serif" }}>
+
+          {/* Trend badge */}
+          {trend && (
+            <div className={cn("flex items-center gap-1 text-xs font-semibold px-2.5 py-1 rounded-full", tc.bg, tc.text)}>
+              {trendDirection === "up" && <TrendingUp size={11} />}
+              {trendDirection === "down" && <TrendingDown size={11} />}
+              {trendDirection === "neutral" && <Minus size={11} />}
+              {trend}
+            </div>
+          )}
+        </div>
+
+        {/* Value */}
+        <div
+          className="text-3xl font-extrabold text-foreground tracking-tight leading-none"
+          style={{ fontFamily: "Outfit, sans-serif" }}
+        >
           {value}
         </div>
-        <div className="text-sm text-muted-foreground mt-1 font-medium">{label}</div>
+
+        {/* Label */}
+        <div className="text-sm font-medium text-muted-foreground mt-1.5">{label}</div>
+
+        {/* Optional subtitle */}
+        {subtitle && (
+          <div className="text-xs text-muted-foreground/70 mt-1">{subtitle}</div>
+        )}
       </div>
+
+      {/* Subtle glow at bottom */}
+      <div
+        className="absolute bottom-0 left-0 right-0 h-24 pointer-events-none rounded-b-2xl"
+        style={{
+          background: `radial-gradient(ellipse at 50% 120%, ${accentColor}12 0%, transparent 70%)`,
+        }}
+      />
     </div>
   );
 }

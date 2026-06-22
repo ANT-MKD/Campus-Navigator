@@ -43,7 +43,8 @@ const NAV_ITEMS: NavItem[] = [
     label: "Évaluations", icon: FileText,
     children: [
       { label: "Saisie des Notes", href: "/admin/notes" },
-      { label: "Moyennes & Délibérations", href: "/admin/moyennes" },
+      { label: "Moyennes", href: "/admin/moyennes" },
+      { label: "Délibérations", href: "/admin/deliberations" },
       { label: "Relevés & Bulletins", href: "/admin/releves" },
     ],
   },

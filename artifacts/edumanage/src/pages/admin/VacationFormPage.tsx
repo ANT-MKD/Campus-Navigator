@@ -1,7 +1,5 @@
 import { useLocation } from "wouter";
 import { useForm } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
-import { z } from "zod";
 import { ArrowLeft, Save, Calculator } from "lucide-react";
 import { PageHeader } from "@/components/admin/PageHeader";
 import { ENSEIGNANTS } from "@/data/mockData";
@@ -12,18 +10,16 @@ const MOIS_OPTIONS = [
   "Janvier 2026", "Février 2026", "Mars 2026",
   "Avril 2026", "Mai 2026", "Juin 2026",
 ];
-const MODULES_DISPO = ["Algorithmique I", "Programmation C", "SQL avancé", "Microéconomie", "Architecture des Ordinateurs", "Systèmes d'Exploitation"];
 
-const schema = z.object({
-  enseignantId: z.string().min(1, "Enseignant requis"),
-  mois: z.string().min(1, "Mois requis"),
-  heuresCm: z.coerce.number().min(0),
-  heuresTd: z.coerce.number().min(0),
-  tauxHoraire: z.coerce.number().min(1, "Taux requis"),
-  statut: z.enum(["brouillon", "valide", "paye"]),
-  observations: z.string().optional(),
-});
-type FormData = z.infer<typeof schema>;
+interface FormData {
+  enseignantId: string;
+  mois: string;
+  heuresCm: number;
+  heuresTd: number;
+  tauxHoraire: number;
+  statut: "brouillon" | "valide" | "paye";
+  observations?: string;
+}
 
 interface Props { id?: string; }
 
@@ -31,17 +27,16 @@ export default function VacationFormPage({ id }: Props) {
   const [, setLocation] = useLocation();
   const isEdit = !!id;
 
-  const form = useForm<FormData>({
-    resolver: zodResolver(schema),
+  const { register, handleSubmit, watch, formState: { errors } } = useForm<FormData>({
     defaultValues: { enseignantId: "", mois: "", heuresCm: 0, heuresTd: 0, tauxHoraire: 15000, statut: "brouillon", observations: "" },
   });
 
-  const heuresCm = form.watch("heuresCm") || 0;
-  const heuresTd = form.watch("heuresTd") || 0;
-  const tauxHoraire = form.watch("tauxHoraire") || 0;
+  const heuresCm = watch("heuresCm") || 0;
+  const heuresTd = watch("heuresTd") || 0;
+  const tauxHoraire = watch("tauxHoraire") || 0;
   const montantTotal = (Number(heuresCm) + Number(heuresTd)) * Number(tauxHoraire);
 
-  const enseignantId = form.watch("enseignantId");
+  const enseignantId = watch("enseignantId");
   const enseignant = ENSEIGNANTS.find((e) => e.id === enseignantId);
 
   const onSubmit = (data: FormData) => {
@@ -64,18 +59,17 @@ export default function VacationFormPage({ id }: Props) {
         }
       />
       <div className="max-w-2xl">
-        <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+        <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
           <div className="bg-card border border-border rounded-xl p-6 space-y-5" style={{ boxShadow: "var(--shadow-sm)" }}>
             <div className="grid grid-cols-2 gap-4">
               <div className="col-span-2">
                 <label className="block text-xs font-medium text-muted-foreground mb-1.5">Enseignant *</label>
-                <select {...form.register("enseignantId")} className={inputClass}>
+                <select {...register("enseignantId", { required: "Enseignant requis" })} className={inputClass}>
                   <option value="">Sélectionner un enseignant</option>
                   {ENSEIGNANTS.map((e) => <option key={e.id} value={e.id}>{e.prenom} {e.nom} — {e.specialite} ({e.grade})</option>)}
                 </select>
-                {form.formState.errors.enseignantId && <p className="text-xs text-red-500 mt-1">{form.formState.errors.enseignantId.message}</p>}
+                {errors.enseignantId && <p className="text-xs text-red-500 mt-1">{errors.enseignantId.message}</p>}
               </div>
-
               {enseignant && (
                 <div className="col-span-2 p-3 bg-primary/5 border border-primary/20 rounded-xl flex items-center justify-between">
                   <div>
@@ -88,32 +82,30 @@ export default function VacationFormPage({ id }: Props) {
                   </div>
                 </div>
               )}
-
               <div className="col-span-2">
                 <label className="block text-xs font-medium text-muted-foreground mb-1.5">Mois de la vacation *</label>
-                <select {...form.register("mois")} className={inputClass}>
+                <select {...register("mois", { required: "Mois requis" })} className={inputClass}>
                   <option value="">Sélectionner le mois</option>
                   {MOIS_OPTIONS.map((m) => <option key={m} value={m}>{m}</option>)}
                 </select>
-                {form.formState.errors.mois && <p className="text-xs text-red-500 mt-1">{form.formState.errors.mois.message}</p>}
+                {errors.mois && <p className="text-xs text-red-500 mt-1">{errors.mois.message}</p>}
               </div>
-
               <div>
                 <label className="block text-xs font-medium text-muted-foreground mb-1.5">Heures de CM</label>
-                <input {...form.register("heuresCm")} type="number" min={0} step={0.5} className={inputClass} />
+                <input {...register("heuresCm", { valueAsNumber: true, min: 0 })} type="number" min={0} step={0.5} className={inputClass} />
               </div>
               <div>
                 <label className="block text-xs font-medium text-muted-foreground mb-1.5">Heures de TD / TP</label>
-                <input {...form.register("heuresTd")} type="number" min={0} step={0.5} className={inputClass} />
+                <input {...register("heuresTd", { valueAsNumber: true, min: 0 })} type="number" min={0} step={0.5} className={inputClass} />
               </div>
               <div>
                 <label className="block text-xs font-medium text-muted-foreground mb-1.5">Taux horaire (FCFA) *</label>
-                <input {...form.register("tauxHoraire")} type="number" min={0} className={inputClass} />
-                {form.formState.errors.tauxHoraire && <p className="text-xs text-red-500 mt-1">{form.formState.errors.tauxHoraire.message}</p>}
+                <input {...register("tauxHoraire", { required: "Taux requis", valueAsNumber: true, min: 0 })} type="number" min={0} className={inputClass} />
+                {errors.tauxHoraire && <p className="text-xs text-red-500 mt-1">{errors.tauxHoraire.message}</p>}
               </div>
               <div>
                 <label className="block text-xs font-medium text-muted-foreground mb-1.5">Statut</label>
-                <select {...form.register("statut")} className={inputClass}>
+                <select {...register("statut")} className={inputClass}>
                   <option value="brouillon">Brouillon</option>
                   <option value="valide">Validé</option>
                   <option value="paye">Payé</option>
@@ -121,12 +113,10 @@ export default function VacationFormPage({ id }: Props) {
               </div>
               <div className="col-span-2">
                 <label className="block text-xs font-medium text-muted-foreground mb-1.5">Observations</label>
-                <textarea {...form.register("observations")} rows={2} placeholder="Remarques éventuelles..." className={`${inputClass} resize-none`} />
+                <textarea {...register("observations")} rows={2} placeholder="Remarques éventuelles..." className={`${inputClass} resize-none`} />
               </div>
             </div>
           </div>
-
-          {/* Calcul automatique */}
           <div className="bg-card border border-border rounded-xl p-5" style={{ boxShadow: "var(--shadow-sm)" }}>
             <div className="flex items-center gap-2 mb-4">
               <Calculator size={16} className="text-primary" />
@@ -150,7 +140,6 @@ export default function VacationFormPage({ id }: Props) {
               </div>
             </div>
           </div>
-
           <div className="flex gap-3">
             <button type="submit" className="flex items-center gap-2 px-6 py-2.5 bg-primary text-white rounded-xl text-sm font-medium hover:bg-primary/90 transition-colors">
               <Save size={14} /> {isEdit ? "Enregistrer les modifications" : "Créer la vacation"}

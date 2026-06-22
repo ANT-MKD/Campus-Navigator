@@ -1,19 +1,16 @@
 import { useLocation } from "wouter";
 import { useForm } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
-import { z } from "zod";
 import { ArrowLeft, Save } from "lucide-react";
 import { PageHeader } from "@/components/admin/PageHeader";
 import { NIVEAUX, FILIERES } from "@/data/mockData";
 
-const schema = z.object({
-  nom: z.string().min(2, "Nom requis"),
-  alias: z.string().min(1, "Alias requis"),
-  niveauId: z.string().min(1, "Niveau requis"),
-  periode: z.string().min(3, "Période requise"),
-  statut: z.enum(["actif", "futur", "clos"]),
-});
-type FormData = z.infer<typeof schema>;
+interface FormData {
+  nom: string;
+  alias: string;
+  niveauId: string;
+  periode: string;
+  statut: "actif" | "futur" | "clos";
+}
 
 interface Props { id?: string; }
 
@@ -21,8 +18,7 @@ export default function SemestreFormPage({ id }: Props) {
   const [, setLocation] = useLocation();
   const isEdit = !!id;
 
-  const form = useForm<FormData>({
-    resolver: zodResolver(schema),
+  const { register, handleSubmit, formState: { errors } } = useForm<FormData>({
     defaultValues: { nom: "", alias: "", niveauId: "", periode: "", statut: "futur" },
   });
 
@@ -46,37 +42,37 @@ export default function SemestreFormPage({ id }: Props) {
         }
       />
       <div className="max-w-2xl">
-        <form onSubmit={form.handleSubmit(onSubmit)} className="bg-card border border-border rounded-xl p-6 space-y-5" style={{ boxShadow: "var(--shadow-sm)" }}>
+        <form onSubmit={handleSubmit(onSubmit)} className="bg-card border border-border rounded-xl p-6 space-y-5" style={{ boxShadow: "var(--shadow-sm)" }}>
           <div className="grid grid-cols-2 gap-4">
             <div>
               <label className="block text-xs font-medium text-muted-foreground mb-1.5">Nom *</label>
-              <input {...form.register("nom")} placeholder="ex: Semestre 1" className={inputClass} />
-              {form.formState.errors.nom && <p className="text-xs text-red-500 mt-1">{form.formState.errors.nom.message}</p>}
+              <input {...register("nom", { required: "Nom requis", minLength: { value: 2, message: "Minimum 2 caractères" } })} placeholder="ex: Semestre 1" className={inputClass} />
+              {errors.nom && <p className="text-xs text-red-500 mt-1">{errors.nom.message}</p>}
             </div>
             <div>
               <label className="block text-xs font-medium text-muted-foreground mb-1.5">Alias *</label>
-              <input {...form.register("alias")} placeholder="ex: S1" className={`${inputClass} uppercase font-mono`} />
-              {form.formState.errors.alias && <p className="text-xs text-red-500 mt-1">{form.formState.errors.alias.message}</p>}
+              <input {...register("alias", { required: "Alias requis" })} placeholder="ex: S1" className={`${inputClass} uppercase font-mono`} />
+              {errors.alias && <p className="text-xs text-red-500 mt-1">{errors.alias.message}</p>}
             </div>
             <div className="col-span-2">
               <label className="block text-xs font-medium text-muted-foreground mb-1.5">Niveau *</label>
-              <select {...form.register("niveauId")} className={inputClass}>
+              <select {...register("niveauId", { required: "Niveau requis" })} className={inputClass}>
                 <option value="">Sélectionner un niveau</option>
                 {NIVEAUX.map((n) => {
                   const f = FILIERES.find((f) => f.id === n.filiereId);
                   return <option key={n.id} value={n.id}>{n.nom} ({n.alias}) — {f?.code}</option>;
                 })}
               </select>
-              {form.formState.errors.niveauId && <p className="text-xs text-red-500 mt-1">{form.formState.errors.niveauId.message}</p>}
+              {errors.niveauId && <p className="text-xs text-red-500 mt-1">{errors.niveauId.message}</p>}
             </div>
             <div className="col-span-2">
               <label className="block text-xs font-medium text-muted-foreground mb-1.5">Période *</label>
-              <input {...form.register("periode")} placeholder="ex: Septembre 2025 – Janvier 2026" className={inputClass} />
-              {form.formState.errors.periode && <p className="text-xs text-red-500 mt-1">{form.formState.errors.periode.message}</p>}
+              <input {...register("periode", { required: "Période requise", minLength: { value: 3, message: "Minimum 3 caractères" } })} placeholder="ex: Septembre 2025 – Janvier 2026" className={inputClass} />
+              {errors.periode && <p className="text-xs text-red-500 mt-1">{errors.periode.message}</p>}
             </div>
             <div>
               <label className="block text-xs font-medium text-muted-foreground mb-1.5">Statut *</label>
-              <select {...form.register("statut")} className={inputClass}>
+              <select {...register("statut")} className={inputClass}>
                 <option value="futur">À venir</option>
                 <option value="actif">Actif</option>
                 <option value="clos">Clôturé</option>

@@ -1,7 +1,5 @@
 import { useLocation } from "wouter";
 import { useForm } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
-import { z } from "zod";
 import { ArrowLeft, Save, Calendar } from "lucide-react";
 import { PageHeader } from "@/components/admin/PageHeader";
 import { FILIERES, NIVEAUX, ANNEES_ACADEMIQUES } from "@/data/mockData";
@@ -9,15 +7,14 @@ import { formatCFA } from "@/lib/utils";
 
 const MOIS_SCOLARITE = ["Octobre", "Novembre", "Décembre", "Janvier", "Février", "Mars", "Avril", "Mai", "Juin"];
 
-const schema = z.object({
-  filiereId: z.string().min(1, "Filière requise"),
-  niveauId: z.string().min(1, "Niveau requis"),
-  annee: z.string().min(1, "Année requise"),
-  inscription: z.coerce.number().min(0),
-  scolariteAnnuelle: z.coerce.number().min(0, "Scolarité annuelle requise"),
-  fraisDivers: z.coerce.number().min(0),
-});
-type FormData = z.infer<typeof schema>;
+interface FormData {
+  filiereId: string;
+  niveauId: string;
+  annee: string;
+  inscription: number;
+  scolariteAnnuelle: number;
+  fraisDivers: number;
+}
 
 interface Props { id?: string; }
 
@@ -25,18 +22,17 @@ export default function FraisFormPage({ id }: Props) {
   const [, setLocation] = useLocation();
   const isEdit = !!id;
 
-  const form = useForm<FormData>({
-    resolver: zodResolver(schema),
+  const { register, handleSubmit, watch, setValue, formState: { errors } } = useForm<FormData>({
     defaultValues: { filiereId: "", niveauId: "", annee: "2025-2026", inscription: 150000, scolariteAnnuelle: 600000, fraisDivers: 50000 },
   });
 
-  const selectedFiliereId = form.watch("filiereId");
+  const selectedFiliereId = watch("filiereId");
   const filteredNiveaux = selectedFiliereId ? NIVEAUX.filter((n) => n.filiereId === selectedFiliereId) : NIVEAUX;
 
-  const inscription = Number(form.watch("inscription")) || 0;
-  const scolariteAnnuelle = Number(form.watch("scolariteAnnuelle")) || 0;
-  const fraisDivers = Number(form.watch("fraisDivers")) || 0;
-  const mensualite = Math.round(scolariteAnnuelle / 9);
+  const inscription = Number(watch("inscription")) || 0;
+  const scolariteAnnuelle = Number(watch("scolariteAnnuelle")) || 0;
+  const fraisDivers = Number(watch("fraisDivers")) || 0;
+  const mensualite = scolariteAnnuelle > 0 ? Math.round(scolariteAnnuelle / 9) : 0;
   const totalAnnuel = inscription + scolariteAnnuelle + fraisDivers;
 
   const onSubmit = (data: FormData) => {
@@ -59,58 +55,55 @@ export default function FraisFormPage({ id }: Props) {
         }
       />
       <div className="max-w-3xl space-y-4">
-        <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+        <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
           <div className="bg-card border border-border rounded-xl p-6 space-y-5" style={{ boxShadow: "var(--shadow-sm)" }}>
             <p className="text-xs font-semibold text-foreground uppercase tracking-wide">Identification</p>
             <div className="grid grid-cols-3 gap-4">
               <div>
                 <label className="block text-xs font-medium text-muted-foreground mb-1.5">Filière *</label>
-                <select {...form.register("filiereId")} onChange={(e) => { form.setValue("filiereId", e.target.value); form.setValue("niveauId", ""); }} className={inputClass}>
+                <select {...register("filiereId", { required: "Filière requise" })} onChange={(e) => { setValue("filiereId", e.target.value); setValue("niveauId", ""); }} className={inputClass}>
                   <option value="">Sélectionner</option>
                   {FILIERES.map((f) => <option key={f.id} value={f.id}>{f.code}</option>)}
                 </select>
-                {form.formState.errors.filiereId && <p className="text-xs text-red-500 mt-1">{form.formState.errors.filiereId.message}</p>}
+                {errors.filiereId && <p className="text-xs text-red-500 mt-1">{errors.filiereId.message}</p>}
               </div>
               <div>
                 <label className="block text-xs font-medium text-muted-foreground mb-1.5">Niveau *</label>
-                <select {...form.register("niveauId")} className={inputClass}>
+                <select {...register("niveauId", { required: "Niveau requis" })} className={inputClass}>
                   <option value="">Sélectionner</option>
                   {filteredNiveaux.map((n) => <option key={n.id} value={n.id}>{n.nom} ({n.alias})</option>)}
                 </select>
-                {form.formState.errors.niveauId && <p className="text-xs text-red-500 mt-1">{form.formState.errors.niveauId.message}</p>}
+                {errors.niveauId && <p className="text-xs text-red-500 mt-1">{errors.niveauId.message}</p>}
               </div>
               <div>
                 <label className="block text-xs font-medium text-muted-foreground mb-1.5">Année académique *</label>
-                <select {...form.register("annee")} className={inputClass}>
+                <select {...register("annee")} className={inputClass}>
                   {ANNEES_ACADEMIQUES.map((a) => <option key={a.id} value={a.libelle}>{a.libelle}</option>)}
                 </select>
               </div>
             </div>
           </div>
-
           <div className="bg-card border border-border rounded-xl p-6 space-y-5" style={{ boxShadow: "var(--shadow-sm)" }}>
             <p className="text-xs font-semibold text-foreground uppercase tracking-wide">Montants</p>
             <div className="grid grid-cols-3 gap-4">
               <div>
                 <label className="block text-xs font-medium text-muted-foreground mb-1.5">Frais d'inscription (FCFA)</label>
-                <input {...form.register("inscription")} type="number" min={0} className={inputClass} />
+                <input {...register("inscription", { valueAsNumber: true, min: 0 })} type="number" min={0} className={inputClass} />
                 <p className="text-[10px] text-muted-foreground mt-1">Versé à l'inscription</p>
               </div>
               <div>
                 <label className="block text-xs font-medium text-muted-foreground mb-1.5">Scolarité annuelle (FCFA) *</label>
-                <input {...form.register("scolariteAnnuelle")} type="number" min={0} className={inputClass} />
+                <input {...register("scolariteAnnuelle", { required: "Scolarité requise", valueAsNumber: true, min: 0 })} type="number" min={0} className={inputClass} />
                 <p className="text-[10px] text-muted-foreground mt-1">Étalée sur 9 mensualités</p>
-                {form.formState.errors.scolariteAnnuelle && <p className="text-xs text-red-500 mt-1">{form.formState.errors.scolariteAnnuelle.message}</p>}
+                {errors.scolariteAnnuelle && <p className="text-xs text-red-500 mt-1">{errors.scolariteAnnuelle.message}</p>}
               </div>
               <div>
                 <label className="block text-xs font-medium text-muted-foreground mb-1.5">Frais divers (FCFA)</label>
-                <input {...form.register("fraisDivers")} type="number" min={0} className={inputClass} />
+                <input {...register("fraisDivers", { valueAsNumber: true, min: 0 })} type="number" min={0} className={inputClass} />
                 <p className="text-[10px] text-muted-foreground mt-1">Bibliothèque, matériel, etc.</p>
               </div>
             </div>
           </div>
-
-          {/* Échéancier automatique */}
           <div className="bg-card border border-border rounded-xl p-6" style={{ boxShadow: "var(--shadow-sm)" }}>
             <div className="flex items-center gap-2 mb-4">
               <Calendar size={16} className="text-primary" />
@@ -143,7 +136,6 @@ export default function FraisFormPage({ id }: Props) {
               </div>
             </div>
           </div>
-
           <div className="flex gap-3">
             <button type="submit" className="flex items-center gap-2 px-6 py-2.5 bg-primary text-white rounded-xl text-sm font-medium hover:bg-primary/90 transition-colors">
               <Save size={14} /> {isEdit ? "Enregistrer les modifications" : "Créer la grille tarifaire"}

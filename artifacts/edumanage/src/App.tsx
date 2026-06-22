@@ -51,6 +51,7 @@ const TeacherFormPage = lazy(() => import("@/pages/admin/TeacherFormPage"));
 // Évaluations
 const NotesPage = lazy(() => import("@/pages/admin/NotesPage"));
 const MoyennesPage = lazy(() => import("@/pages/admin/MoyennesPage"));
+const DeliberationsPage = lazy(() => import("@/pages/admin/DeliberationsPage"));
 const RelevesPage = lazy(() => import("@/pages/admin/RelevesPage"));
 
 // Finances
@@ -73,82 +74,10 @@ function PageLoader() {
   );
 }
 
-function AdminRoutes() {
+function Admin({ children }: { children: React.ReactNode }) {
   return (
     <AdminLayout>
-      <Suspense fallback={<PageLoader />}>
-        <Switch>
-          {/* === SPECIFIC ROUTES FIRST (wouter prefix-matches) === */}
-
-          {/* Filières */}
-          <Route path="/admin/filieres/new" component={() => <FilieresFormPage />} />
-          <Route path="/admin/filieres/:id/edit">{(p) => <FilieresFormPage id={p.id} />}</Route>
-
-          {/* Niveaux */}
-          <Route path="/admin/niveaux/new" component={() => <NiveauFormPage />} />
-          <Route path="/admin/niveaux/:id/edit">{(p) => <NiveauFormPage id={p.id} />}</Route>
-
-          {/* Semestres */}
-          <Route path="/admin/semestres/new" component={() => <SemestreFormPage />} />
-          <Route path="/admin/semestres/:id/edit">{(p) => <SemestreFormPage id={p.id} />}</Route>
-
-          {/* Classes */}
-          <Route path="/admin/classes/new" component={() => <ClasseFormPage />} />
-          <Route path="/admin/classes/:id/edit">{(p) => <ClasseFormPage id={p.id} />}</Route>
-
-          {/* Salles */}
-          <Route path="/admin/salles/new" component={() => <SalleFormPage />} />
-          <Route path="/admin/salles/:id/edit">{(p) => <SalleFormPage id={p.id} />}</Route>
-
-          {/* UEs */}
-          <Route path="/admin/ues/new" component={() => <UEFormPage />} />
-          <Route path="/admin/ues/:id/edit">{(p) => <UEFormPage id={p.id} />}</Route>
-
-          {/* ECs */}
-          <Route path="/admin/ecs/new" component={() => <ECFormPage />} />
-          <Route path="/admin/ecs/:id/edit">{(p) => <ECFormPage id={p.id} />}</Route>
-
-          {/* Étudiants */}
-          <Route path="/admin/students/new" component={AddStudentPage} />
-          <Route path="/admin/students/:id">{(p) => <StudentDossierPage id={p.id} />}</Route>
-
-          {/* Enseignants */}
-          <Route path="/admin/teachers/new" component={() => <TeacherFormPage />} />
-          <Route path="/admin/teachers/:id/edit">{(p) => <TeacherFormPage id={p.id} />}</Route>
-          <Route path="/admin/teachers/:id">{(p) => <TeacherDossierPage id={p.id} />}</Route>
-
-          {/* Finances */}
-          <Route path="/admin/frais/new" component={() => <FraisFormPage />} />
-          <Route path="/admin/frais/:id/edit">{(p) => <FraisFormPage id={p.id} />}</Route>
-          <Route path="/admin/paiements/new" component={AddPaiementPage} />
-          <Route path="/admin/vacations/new" component={() => <VacationFormPage />} />
-          <Route path="/admin/vacations/:id/edit">{(p) => <VacationFormPage id={p.id} />}</Route>
-
-          {/* === BASE ROUTES (after all specific sub-routes) === */}
-          <Route path="/admin/dashboard" component={DashboardPage} />
-          <Route path="/admin/filieres" component={FilieresPage} />
-          <Route path="/admin/niveaux" component={NiveauxPage} />
-          <Route path="/admin/semestres" component={SemestresPage} />
-          <Route path="/admin/classes" component={ClassesPage} />
-          <Route path="/admin/salles" component={SallesPage} />
-          <Route path="/admin/ues" component={UEsPage} />
-          <Route path="/admin/ecs" component={ECsPage} />
-          <Route path="/admin/schedule" component={SchedulePage} />
-          <Route path="/admin/students" component={StudentsPage} />
-          <Route path="/admin/teachers" component={TeachersPage} />
-          <Route path="/admin/notes" component={NotesPage} />
-          <Route path="/admin/moyennes" component={MoyennesPage} />
-          <Route path="/admin/releves" component={RelevesPage} />
-          <Route path="/admin/frais" component={FraisPage} />
-          <Route path="/admin/paiements" component={PaiementsPage} />
-          <Route path="/admin/vacations" component={VacationsPage} />
-          <Route path="/admin/transactions" component={TransactionsPage} />
-          <Route path="/admin/settings" component={SettingsPage} />
-          {/* /admin redirect must be last */}
-          <Route path="/admin" component={() => <Redirect to="/admin/dashboard" />} />
-          <Route component={() => <Redirect to="/admin/dashboard" />} />
-        </Switch>
-      </Suspense>
+      <Suspense fallback={<PageLoader />}>{children}</Suspense>
     </AdminLayout>
   );
 }
@@ -156,23 +85,189 @@ function AdminRoutes() {
 function AppRouter() {
   return (
     <Switch>
-      <Route path="/admin/:rest*" component={AdminRoutes} />
-      <Route path="/login" component={() => (
+      {/* ===== ADMIN — specific routes (3+ segments) MUST come before base routes ===== */}
+
+      {/* Filières */}
+      <Route path="/admin/filieres/new">
+        <Admin><FilieresFormPage /></Admin>
+      </Route>
+      <Route path="/admin/filieres/:id/edit">
+        {(p) => <Admin><FilieresFormPage id={p.id} /></Admin>}
+      </Route>
+
+      {/* Niveaux */}
+      <Route path="/admin/niveaux/new">
+        <Admin><NiveauFormPage /></Admin>
+      </Route>
+      <Route path="/admin/niveaux/:id/edit">
+        {(p) => <Admin><NiveauFormPage id={p.id} /></Admin>}
+      </Route>
+
+      {/* Semestres */}
+      <Route path="/admin/semestres/new">
+        <Admin><SemestreFormPage /></Admin>
+      </Route>
+      <Route path="/admin/semestres/:id/edit">
+        {(p) => <Admin><SemestreFormPage id={p.id} /></Admin>}
+      </Route>
+
+      {/* Classes */}
+      <Route path="/admin/classes/new">
+        <Admin><ClasseFormPage /></Admin>
+      </Route>
+      <Route path="/admin/classes/:id/edit">
+        {(p) => <Admin><ClasseFormPage id={p.id} /></Admin>}
+      </Route>
+
+      {/* Salles */}
+      <Route path="/admin/salles/new">
+        <Admin><SalleFormPage /></Admin>
+      </Route>
+      <Route path="/admin/salles/:id/edit">
+        {(p) => <Admin><SalleFormPage id={p.id} /></Admin>}
+      </Route>
+
+      {/* UEs */}
+      <Route path="/admin/ues/new">
+        <Admin><UEFormPage /></Admin>
+      </Route>
+      <Route path="/admin/ues/:id/edit">
+        {(p) => <Admin><UEFormPage id={p.id} /></Admin>}
+      </Route>
+
+      {/* ECs */}
+      <Route path="/admin/ecs/new">
+        <Admin><ECFormPage /></Admin>
+      </Route>
+      <Route path="/admin/ecs/:id/edit">
+        {(p) => <Admin><ECFormPage id={p.id} /></Admin>}
+      </Route>
+
+      {/* Étudiants */}
+      <Route path="/admin/students/new">
+        <Admin><AddStudentPage /></Admin>
+      </Route>
+      <Route path="/admin/students/:id">
+        {(p) => <Admin><StudentDossierPage id={p.id} /></Admin>}
+      </Route>
+
+      {/* Enseignants */}
+      <Route path="/admin/teachers/new">
+        <Admin><TeacherFormPage /></Admin>
+      </Route>
+      <Route path="/admin/teachers/:id/edit">
+        {(p) => <Admin><TeacherFormPage id={p.id} /></Admin>}
+      </Route>
+      <Route path="/admin/teachers/:id">
+        {(p) => <Admin><TeacherDossierPage id={p.id} /></Admin>}
+      </Route>
+
+      {/* Finances */}
+      <Route path="/admin/frais/new">
+        <Admin><FraisFormPage /></Admin>
+      </Route>
+      <Route path="/admin/frais/:id/edit">
+        {(p) => <Admin><FraisFormPage id={p.id} /></Admin>}
+      </Route>
+      <Route path="/admin/paiements/new">
+        <Admin><AddPaiementPage /></Admin>
+      </Route>
+      <Route path="/admin/vacations/new">
+        <Admin><VacationFormPage /></Admin>
+      </Route>
+      <Route path="/admin/vacations/:id/edit">
+        {(p) => <Admin><VacationFormPage id={p.id} /></Admin>}
+      </Route>
+
+      {/* ===== ADMIN — base routes (2 segments) ===== */}
+      <Route path="/admin/dashboard">
+        <Admin><DashboardPage /></Admin>
+      </Route>
+      <Route path="/admin/filieres">
+        <Admin><FilieresPage /></Admin>
+      </Route>
+      <Route path="/admin/niveaux">
+        <Admin><NiveauxPage /></Admin>
+      </Route>
+      <Route path="/admin/semestres">
+        <Admin><SemestresPage /></Admin>
+      </Route>
+      <Route path="/admin/classes">
+        <Admin><ClassesPage /></Admin>
+      </Route>
+      <Route path="/admin/salles">
+        <Admin><SallesPage /></Admin>
+      </Route>
+      <Route path="/admin/ues">
+        <Admin><UEsPage /></Admin>
+      </Route>
+      <Route path="/admin/ecs">
+        <Admin><ECsPage /></Admin>
+      </Route>
+      <Route path="/admin/schedule">
+        <Admin><SchedulePage /></Admin>
+      </Route>
+      <Route path="/admin/students">
+        <Admin><StudentsPage /></Admin>
+      </Route>
+      <Route path="/admin/teachers">
+        <Admin><TeachersPage /></Admin>
+      </Route>
+      <Route path="/admin/notes">
+        <Admin><NotesPage /></Admin>
+      </Route>
+      <Route path="/admin/moyennes">
+        <Admin><MoyennesPage /></Admin>
+      </Route>
+      <Route path="/admin/deliberations">
+        <Admin><DeliberationsPage /></Admin>
+      </Route>
+      <Route path="/admin/releves">
+        <Admin><RelevesPage /></Admin>
+      </Route>
+      <Route path="/admin/frais">
+        <Admin><FraisPage /></Admin>
+      </Route>
+      <Route path="/admin/paiements">
+        <Admin><PaiementsPage /></Admin>
+      </Route>
+      <Route path="/admin/vacations">
+        <Admin><VacationsPage /></Admin>
+      </Route>
+      <Route path="/admin/transactions">
+        <Admin><TransactionsPage /></Admin>
+      </Route>
+      <Route path="/admin/settings">
+        <Admin><SettingsPage /></Admin>
+      </Route>
+
+      {/* /admin root → redirect to dashboard */}
+      <Route path="/admin">
+        <Redirect to="/admin/dashboard" />
+      </Route>
+
+      {/* ===== NON-ADMIN ROUTES ===== */}
+      <Route path="/login">
         <Suspense fallback={<PageLoader />}><LoginPage /></Suspense>
-      )} />
-      <Route path="/teacher/dashboard" component={() => (
+      </Route>
+      <Route path="/teacher/dashboard">
         <Suspense fallback={<PageLoader />}>
           <StubPage title="Portail Enseignant" subtitle="Le portail enseignant est en cours de développement. Il sera disponible prochainement." />
         </Suspense>
-      )} />
-      <Route path="/student/dashboard" component={() => (
+      </Route>
+      <Route path="/student/dashboard">
         <Suspense fallback={<PageLoader />}>
           <StubPage title="Portail Étudiant" subtitle="Le portail étudiant est en cours de développement. Il sera disponible prochainement." />
         </Suspense>
-      )} />
-      <Route path="/" component={() => (
+      </Route>
+      <Route path="/">
         <Suspense fallback={<PageLoader />}><LandingPage /></Suspense>
-      )} />
+      </Route>
+
+      {/* Catch-all */}
+      <Route>
+        <Redirect to="/admin/dashboard" />
+      </Route>
     </Switch>
   );
 }

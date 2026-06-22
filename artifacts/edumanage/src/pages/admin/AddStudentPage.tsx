@@ -1,8 +1,6 @@
 import { useState } from "react";
 import { useLocation } from "wouter";
 import { useForm } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
-import { z } from "zod";
 import { ArrowLeft, ArrowRight, Check, User, GraduationCap, Phone, ClipboardCheck } from "lucide-react";
 import { PageHeader } from "@/components/admin/PageHeader";
 import { FILIERES, CLASSES, NIVEAUX } from "@/data/mockData";
@@ -15,36 +13,32 @@ const STEPS = [
   { id: 4, label: "Confirmation", icon: ClipboardCheck },
 ];
 
-const step1Schema = z.object({
-  prenom: z.string().min(2, "Prénom requis"),
-  nom: z.string().min(2, "Nom requis"),
-  sexe: z.enum(["M", "F"]),
-  dateNaissance: z.string().min(1, "Date requise"),
-  lieuNaissance: z.string().min(2, "Lieu requis"),
-  pays: z.string().min(2, "Pays requis"),
-  nationalite: z.string().min(2, "Nationalité requise"),
-  cni: z.string().optional(),
-});
+interface Step1Data {
+  prenom: string;
+  nom: string;
+  sexe: "M" | "F";
+  dateNaissance: string;
+  lieuNaissance: string;
+  pays: string;
+  nationalite: string;
+  cni?: string;
+}
 
-const step2Schema = z.object({
-  filiereId: z.string().min(1, "Filière requise"),
-  niveauId: z.string().min(1, "Niveau requis"),
-  classeId: z.string().min(1, "Classe requise"),
-  annee: z.string().min(1, "Année requise"),
-});
+interface Step2Data {
+  filiereId: string;
+  niveauId: string;
+  classeId: string;
+  annee: string;
+}
 
-const step3Schema = z.object({
-  email: z.string().email("Email invalide"),
-  telephone: z.string().optional(),
-  adresse: z.string().optional(),
-  nomTuteur: z.string().optional(),
-  telTuteur: z.string().optional(),
-  emailTuteur: z.string().optional(),
-});
-
-type Step1Data = z.infer<typeof step1Schema>;
-type Step2Data = z.infer<typeof step2Schema>;
-type Step3Data = z.infer<typeof step3Schema>;
+interface Step3Data {
+  email: string;
+  telephone?: string;
+  adresse?: string;
+  nomTuteur?: string;
+  telTuteur?: string;
+  emailTuteur?: string;
+}
 
 export default function AddStudentPage() {
   const [, setLocation] = useLocation();
@@ -52,9 +46,9 @@ export default function AddStudentPage() {
   const [step1Data, setStep1Data] = useState<Step1Data | null>(null);
   const [step2Data, setStep2Data] = useState<Step2Data | null>(null);
 
-  const form1 = useForm<Step1Data>({ resolver: zodResolver(step1Schema), defaultValues: { sexe: "M" } });
-  const form2 = useForm<Step2Data>({ resolver: zodResolver(step2Schema), defaultValues: { annee: "2025-2026" } });
-  const form3 = useForm<Step3Data>({ resolver: zodResolver(step3Schema) });
+  const form1 = useForm<Step1Data>({ defaultValues: { sexe: "M" } });
+  const form2 = useForm<Step2Data>({ defaultValues: { annee: "2025-2026" } });
+  const form3 = useForm<Step3Data>();
 
   const selectedFiliere = form2.watch("filiereId");
   const filteredNiveaux = NIVEAUX.filter((n) => n.filiereId === selectedFiliere);
@@ -128,10 +122,10 @@ export default function AddStudentPage() {
             <h3 className="font-bold text-foreground text-lg mb-4" style={{ fontFamily: "Outfit, sans-serif" }}>État Civil</h3>
             <div className="grid grid-cols-2 gap-4">
               <InputField label="Prénom *" error={form1.formState.errors.prenom?.message}>
-                <input {...form1.register("prenom")} className={inputClass} placeholder="Moussa" data-testid="input-prenom" />
+                <input {...form1.register("prenom", { required: "Prénom requis", minLength: { value: 2, message: "Minimum 2 caractères" } })} className={inputClass} placeholder="Moussa" data-testid="input-prenom" />
               </InputField>
               <InputField label="Nom *" error={form1.formState.errors.nom?.message}>
-                <input {...form1.register("nom")} className={inputClass + " uppercase"} placeholder="SY" data-testid="input-nom" />
+                <input {...form1.register("nom", { required: "Nom requis", minLength: { value: 2, message: "Minimum 2 caractères" } })} className={inputClass + " uppercase"} placeholder="SY" data-testid="input-nom" />
               </InputField>
               <InputField label="Sexe *">
                 <div className="flex gap-3">
@@ -144,13 +138,13 @@ export default function AddStudentPage() {
                 </div>
               </InputField>
               <InputField label="Date de naissance *" error={form1.formState.errors.dateNaissance?.message}>
-                <input {...form1.register("dateNaissance")} type="date" className={inputClass} data-testid="input-date-naissance" />
+                <input {...form1.register("dateNaissance", { required: "Date requise" })} type="date" className={inputClass} data-testid="input-date-naissance" />
               </InputField>
               <InputField label="Lieu de naissance *" error={form1.formState.errors.lieuNaissance?.message}>
-                <input {...form1.register("lieuNaissance")} className={inputClass} placeholder="Dakar" />
+                <input {...form1.register("lieuNaissance", { required: "Lieu requis", minLength: { value: 2, message: "Minimum 2 caractères" } })} className={inputClass} placeholder="Dakar" />
               </InputField>
               <InputField label="Pays *">
-                <select {...form1.register("pays")} className={inputClass}>
+                <select {...form1.register("pays", { required: true })} className={inputClass}>
                   <option value="Sénégal">Sénégal</option>
                   <option value="Mali">Mali</option>
                   <option value="Côte d'Ivoire">Côte d'Ivoire</option>
@@ -159,8 +153,8 @@ export default function AddStudentPage() {
                   <option value="Gambie">Gambie</option>
                 </select>
               </InputField>
-              <InputField label="Nationalité *">
-                <input {...form1.register("nationalite")} className={inputClass} placeholder="Sénégalaise" />
+              <InputField label="Nationalité *" error={form1.formState.errors.nationalite?.message}>
+                <input {...form1.register("nationalite", { required: "Nationalité requise" })} className={inputClass} placeholder="Sénégalaise" />
               </InputField>
               <InputField label="N° CNI">
                 <input {...form1.register("cni")} className={inputClass} placeholder="1 23456789" />
@@ -177,7 +171,7 @@ export default function AddStudentPage() {
           <form onSubmit={handleStep2} className="bg-card border border-border rounded-2xl p-6 space-y-4" style={{ boxShadow: "var(--shadow-sm)" }}>
             <h3 className="font-bold text-foreground text-lg mb-4" style={{ fontFamily: "Outfit, sans-serif" }}>Inscription Académique</h3>
             <InputField label="Filière *" error={form2.formState.errors.filiereId?.message}>
-              <select {...form2.register("filiereId")} className={inputClass} data-testid="select-filiere">
+              <select {...form2.register("filiereId", { required: "Filière requise" })} className={inputClass} data-testid="select-filiere">
                 <option value="">Sélectionner une filière</option>
                 {FILIERES.filter((f) => f.statut === "actif").map((f) => (
                   <option key={f.id} value={f.id}>{f.code} – {f.nom}</option>
@@ -186,13 +180,13 @@ export default function AddStudentPage() {
             </InputField>
             <div className="grid grid-cols-2 gap-4">
               <InputField label="Niveau *" error={form2.formState.errors.niveauId?.message}>
-                <select {...form2.register("niveauId")} className={inputClass} data-testid="select-niveau">
+                <select {...form2.register("niveauId", { required: "Niveau requis" })} className={inputClass} data-testid="select-niveau">
                   <option value="">Sélectionner</option>
                   {filteredNiveaux.map((n) => <option key={n.id} value={n.id}>{n.nom}</option>)}
                 </select>
               </InputField>
               <InputField label="Classe *" error={form2.formState.errors.classeId?.message}>
-                <select {...form2.register("classeId")} className={inputClass} data-testid="select-classe">
+                <select {...form2.register("classeId", { required: "Classe requise" })} className={inputClass} data-testid="select-classe">
                   <option value="">Sélectionner</option>
                   {filteredClasses.map((c) => <option key={c.id} value={c.id}>{c.nom} ({c.inscrits}/{c.max})</option>)}
                 </select>
@@ -231,7 +225,7 @@ export default function AddStudentPage() {
             <h3 className="font-bold text-foreground text-lg mb-4" style={{ fontFamily: "Outfit, sans-serif" }}>Contacts</h3>
             <div className="grid grid-cols-2 gap-4">
               <InputField label="Email *" error={form3.formState.errors.email?.message}>
-                <input {...form3.register("email")} type="email" className={inputClass} placeholder="prenom.nom@edu.sn" data-testid="input-email" />
+                <input {...form3.register("email", { required: "Email requis", pattern: { value: /^[^\s@]+@[^\s@]+\.[^\s@]+$/, message: "Email invalide" } })} type="email" className={inputClass} placeholder="prenom.nom@edu.sn" data-testid="input-email" />
               </InputField>
               <InputField label="Téléphone">
                 <input {...form3.register("telephone")} className={inputClass} placeholder="77 XXX XX XX" />
