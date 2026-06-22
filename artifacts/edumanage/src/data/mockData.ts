@@ -144,11 +144,11 @@ export const MOYENNES_PROMO = [
 ];
 
 export const FRAIS_CONFIG = [
-  { id: "fr1", filiere: "LPIG", filiereId: "f1", niveau: "L1", annee: "2025-2026", inscription: 150000, scolariteS1: 350000, scolariteS2: 350000, fraisDivers: 25000 },
-  { id: "fr2", filiere: "LPIG", filiereId: "f1", niveau: "L2", annee: "2025-2026", inscription: 150000, scolariteS1: 375000, scolariteS2: 375000, fraisDivers: 25000 },
-  { id: "fr3", filiere: "GESTION", filiereId: "f3", niveau: "L1", annee: "2025-2026", inscription: 120000, scolariteS1: 300000, scolariteS2: 300000, fraisDivers: 20000 },
-  { id: "fr4", filiere: "DROIT", filiereId: "f2", niveau: "L1", annee: "2025-2026", inscription: 130000, scolariteS1: 320000, scolariteS2: 320000, fraisDivers: 20000 },
-  { id: "fr5", filiere: "COMPTA", filiereId: "f4", niveau: "BTS1", annee: "2025-2026", inscription: 100000, scolariteS1: 280000, scolariteS2: 280000, fraisDivers: 15000 },
+  { id: "fr1", filiere: "LPIG", filiereId: "f1", niveau: "L1", annee: "2025-2026", inscription: 150000, scolariteAnnuelle: 700000, fraisDivers: 25000 },
+  { id: "fr2", filiere: "LPIG", filiereId: "f1", niveau: "L2", annee: "2025-2026", inscription: 150000, scolariteAnnuelle: 750000, fraisDivers: 25000 },
+  { id: "fr3", filiere: "GESTION", filiereId: "f3", niveau: "L1", annee: "2025-2026", inscription: 120000, scolariteAnnuelle: 600000, fraisDivers: 20000 },
+  { id: "fr4", filiere: "DROIT", filiereId: "f2", niveau: "L1", annee: "2025-2026", inscription: 130000, scolariteAnnuelle: 640000, fraisDivers: 20000 },
+  { id: "fr5", filiere: "COMPTA", filiereId: "f4", niveau: "BTS1", annee: "2025-2026", inscription: 100000, scolariteAnnuelle: 560000, fraisDivers: 15000 },
 ];
 
 export const PAIEMENTS = [
