@@ -1,97 +1,292 @@
 import { useState } from "react";
-import { Eye, Download, Send, FileText } from "lucide-react";
+import { Eye, Download, Send, FileText, X, Printer } from "lucide-react";
 import { PageHeader } from "@/components/admin/PageHeader";
-import { DataTable, Column } from "@/components/admin/DataTable";
-import { ETUDIANTS } from "@/data/mockData";
-import { formatDate } from "@/lib/utils";
-import { cn } from "@/lib/utils";
+import { ETUDIANTS, MOYENNES_PROMO, NOTES } from "@/data/mockData";
+import { formatDate, getMention, cn } from "@/lib/utils";
 
 interface ReleverEntry {
   id: string;
+  etudiantId: string;
   etudiant: string;
+  matricule: string;
   classe: string;
+  filiere: string;
   semestre: string;
   statut: "genere" | "envoye" | "en_attente";
   dateGeneration: string;
 }
 
-const RELEVES: ReleverEntry[] = ETUDIANTS.slice(0, 8).map((e, i) => ({
+const RELEVES: ReleverEntry[] = ETUDIANTS.slice(0, 10).map((e, i) => ({
   id: `rel-${i + 1}`,
+  etudiantId: e.id,
   etudiant: `${e.prenom} ${e.nom}`,
+  matricule: e.matricule,
   classe: e.classe,
+  filiere: e.filiere,
   semestre: "S1 2025-2026",
-  statut: i < 3 ? "envoye" : i < 6 ? "genere" : "en_attente",
-  dateGeneration: i < 6 ? "2026-01-20" : "",
+  statut: i < 3 ? "envoye" : i < 7 ? "genere" : "en_attente",
+  dateGeneration: i < 7 ? "2026-01-20" : "",
 }));
 
-const STATUT_LABELS: Record<string, { label: string; class: string }> = {
-  envoye: { label: "Envoyé", class: "bg-emerald-50 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300" },
-  genere: { label: "Généré", class: "bg-blue-50 text-blue-700 dark:bg-blue-950 dark:text-blue-300" },
-  en_attente: { label: "En attente", class: "bg-amber-50 text-amber-700 dark:bg-amber-950 dark:text-amber-300" },
+const STATUT_LABELS = {
+  envoye: { label: "Envoyé", cls: "bg-emerald-50 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300" },
+  genere: { label: "Généré", cls: "bg-blue-50 text-blue-700 dark:bg-blue-950 dark:text-blue-300" },
+  en_attente: { label: "En attente", cls: "bg-amber-50 text-amber-700 dark:bg-amber-950 dark:text-amber-300" },
 };
+
+const UE_LINES = [
+  { ue: "UE Fondements Informatique", ecs: [
+    { libelle: "Architecture des Ordinateurs", cc: 13.5, ef: 14.0, credits: 2 },
+    { libelle: "Systèmes d'Exploitation", cc: 15.0, ef: 14.5, credits: 4 },
+  ]},
+  { ue: "UE Algorithmique & Programmation", ecs: [
+    { libelle: "Algorithmique I", cc: 14.5, ef: 13.0, credits: 4 },
+    { libelle: "Programmation C", cc: 13.0, ef: 12.0, credits: 4 },
+  ]},
+  { ue: "UE Mathématiques", ecs: [
+    { libelle: "Mathématiques pour l'Informatique", cc: 12.0, ef: 11.5, credits: 4 },
+    { libelle: "Statistiques Descriptives", cc: 11.0, ef: 10.5, credits: 2 },
+  ]},
+  { ue: "UE Communication", ecs: [
+    { libelle: "Français Professionnel", cc: 14.0, ef: 13.5, credits: 2 },
+    { libelle: "Anglais Technique", cc: 12.5, ef: 11.0, credits: 2 },
+  ]},
+];
+
+function moyenneUE(ecs: { cc: number; ef: number; credits: number }[]): number {
+  const totalPoints = ecs.reduce((s, ec) => s + ((ec.cc + ec.ef) / 2) * ec.credits, 0);
+  const totalCredits = ecs.reduce((s, ec) => s + ec.credits, 0);
+  return totalCredits > 0 ? totalPoints / totalCredits : 0;
+}
+
+function buildPrintHtml(entry: ReleverEntry, promo: typeof MOYENNES_PROMO[0] | undefined) {
+  const moy = promo?.moyenneGenerale ?? 13.33;
+  const mention = promo?.mention ?? getMention(moy);
+  const creditsTotal = promo?.credits ?? 30;
+  const rang = promo?.rang ?? "—";
+  const now = new Date().toLocaleDateString("fr-FR", { day: "2-digit", month: "long", year: "numeric" });
+
+  let tableRows = "";
+  UE_LINES.forEach(({ ue, ecs }) => {
+    const mUE = moyenneUE(ecs);
+    const totalCredUE = ecs.reduce((s, ec) => s + ec.credits, 0);
+    const valide = mUE >= 10;
+    tableRows += `
+      <tr style="background:#f0f4ff;font-weight:700;">
+        <td style="padding:7px 10px;font-size:11px;color:#1e3a8a;border-bottom:1px solid #dde3f0;">${ue}</td>
+        <td style="padding:7px 10px;text-align:center;font-size:11px;color:${mUE >= 10 ? "#059669" : "#dc2626"};font-weight:800;border-bottom:1px solid #dde3f0;">${mUE.toFixed(2)}</td>
+        <td style="padding:7px 10px;text-align:center;font-size:11px;color:#6b7280;border-bottom:1px solid #dde3f0;">—</td>
+        <td style="padding:7px 10px;text-align:center;font-size:11px;color:#6b7280;border-bottom:1px solid #dde3f0;">—</td>
+        <td style="padding:7px 10px;text-align:center;font-size:11px;border-bottom:1px solid #dde3f0;">${totalCredUE}</td>
+        <td style="padding:7px 10px;text-align:center;border-bottom:1px solid #dde3f0;"><span style="font-size:10px;font-weight:700;padding:2px 8px;border-radius:9999px;background:${valide ? "#d1fae5" : "#fee2e2"};color:${valide ? "#065f46" : "#991b1b"};">${valide ? "VALIDÉ" : "NON VALIDÉ"}</span></td>
+      </tr>`;
+    ecs.forEach(ec => {
+      const noteEC = (ec.cc + ec.ef) / 2;
+      tableRows += `
+        <tr style="border-bottom:1px solid #f1f5f9;">
+          <td style="padding:6px 10px 6px 24px;font-size:10.5px;color:#374151;">↳ ${ec.libelle}</td>
+          <td style="padding:6px 10px;text-align:center;font-size:10.5px;color:${noteEC >= 10 ? "#059669" : "#dc2626"};font-weight:700;">${noteEC.toFixed(2)}</td>
+          <td style="padding:6px 10px;text-align:center;font-size:10.5px;color:#6b7280;">${ec.cc.toFixed(1)}</td>
+          <td style="padding:6px 10px;text-align:center;font-size:10.5px;color:#6b7280;">${ec.ef.toFixed(1)}</td>
+          <td style="padding:6px 10px;text-align:center;font-size:10.5px;color:#6b7280;">${ec.credits}</td>
+          <td style="padding:6px 10px;text-align:center;font-size:10.5px;color:#9ca3af;">—</td>
+        </tr>`;
+    });
+  });
+
+  return `<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8"/>
+<title>Relevé de Notes — ${entry.etudiant}</title>
+<style>
+  @page { size: A4; margin: 18mm 16mm; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Georgia', serif; font-size: 11px; color: #111827; background: #fff; }
+  .header { display: flex; align-items: flex-start; justify-content: space-between; border-bottom: 3px solid #4f46e5; padding-bottom: 14px; margin-bottom: 14px; }
+  .logo-block { display: flex; flex-direction: column; }
+  .logo-name { font-family: Arial, sans-serif; font-size: 20px; font-weight: 900; color: #4f46e5; letter-spacing: -0.5px; }
+  .logo-sub { font-size: 9px; color: #6b7280; margin-top: 2px; letter-spacing: 1px; text-transform: uppercase; }
+  .doc-title-block { text-align: right; }
+  .doc-title { font-size: 16px; font-weight: 900; color: #111827; text-transform: uppercase; letter-spacing: 0.5px; }
+  .doc-ref { font-size: 9px; color: #6b7280; margin-top: 3px; font-family: monospace; }
+  .stamp { width: 68px; height: 68px; border: 2px solid #4f46e5; border-radius: 50%; display: flex; flex-direction: column; align-items: center; justify-content: center; color: #4f46e5; text-align: center; font-family: Arial, sans-serif; }
+  .stamp-top { font-size: 7px; font-weight: 700; letter-spacing: 0.5px; }
+  .stamp-year { font-size: 10px; font-weight: 900; }
+  .identity-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 24px; background: #f8faff; border: 1px solid #e0e7ff; border-radius: 8px; padding: 12px 16px; margin-bottom: 14px; }
+  .identity-item label { display: block; font-size: 9px; color: #6b7280; text-transform: uppercase; letter-spacing: 0.5px; font-family: Arial, sans-serif; margin-bottom: 2px; }
+  .identity-item span { font-size: 11.5px; font-weight: 700; color: #111827; }
+  .section-title { font-family: Arial, sans-serif; font-size: 10px; font-weight: 800; text-transform: uppercase; letter-spacing: 1px; color: #4f46e5; margin-bottom: 8px; border-left: 3px solid #4f46e5; padding-left: 8px; }
+  table { width: 100%; border-collapse: collapse; border: 1px solid #dde3f0; border-radius: 8px; overflow: hidden; margin-bottom: 14px; }
+  thead tr { background: #4f46e5; color: white; }
+  thead th { padding: 8px 10px; font-family: Arial, sans-serif; font-size: 9px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; text-align: center; }
+  thead th:first-child { text-align: left; }
+  tfoot tr { background: #111827; color: white; }
+  tfoot td { padding: 10px; font-family: Arial, sans-serif; font-size: 12px; font-weight: 900; text-align: center; }
+  tfoot td:first-child { text-align: left; }
+  .result-strip { display: flex; align-items: center; gap: 20px; background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%); color: white; border-radius: 8px; padding: 12px 16px; margin-bottom: 14px; }
+  .result-item { text-align: center; }
+  .result-item .label { font-size: 8px; opacity: 0.8; text-transform: uppercase; letter-spacing: 0.5px; font-family: Arial, sans-serif; }
+  .result-item .value { font-size: 18px; font-weight: 900; font-family: Arial, sans-serif; margin-top: 2px; }
+  .result-item .value.mention { font-size: 14px; }
+  .divider { width: 1px; background: rgba(255,255,255,0.3); align-self: stretch; }
+  .signatures { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; margin-top: 8px; }
+  .sig-box { border-top: 1px solid #d1d5db; padding-top: 8px; text-align: center; }
+  .sig-label { font-size: 9px; color: #6b7280; margin-bottom: 24px; text-transform: uppercase; letter-spacing: 0.5px; font-family: Arial, sans-serif; }
+  .sig-line { font-size: 9px; color: #9ca3af; border-top: 1px dashed #d1d5db; padding-top: 4px; }
+  .footer { margin-top: 16px; border-top: 1px solid #e5e7eb; padding-top: 8px; display: flex; justify-content: space-between; font-size: 8.5px; color: #9ca3af; font-family: Arial, sans-serif; }
+  @media print {
+    body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .no-print { display: none; }
+  }
+</style>
+</head>
+<body>
+  <!-- HEADER -->
+  <div class="header">
+    <div class="logo-block">
+      <div class="logo-name">EduManage</div>
+      <div class="logo-sub">Institut Supérieur de Formation</div>
+      <div style="font-size:9px;color:#6b7280;margin-top:4px;">Dakar, Sénégal · Tél: +221 33 000 00 00</div>
+    </div>
+    <div class="stamp">
+      <div class="stamp-top">OFFICIEL</div>
+      <div class="stamp-year">2025<br/>2026</div>
+      <div class="stamp-top">EduManage</div>
+    </div>
+    <div class="doc-title-block">
+      <div class="doc-title">Relevé de Notes</div>
+      <div style="font-size:10px;color:#4f46e5;font-weight:700;margin-top:3px;">Semestriel Officiel</div>
+      <div class="doc-ref">N° REL-S1-2026-${entry.matricule.split("-").pop()?.padStart(4,"0")}</div>
+      <div style="font-size:9px;color:#6b7280;margin-top:2px;">Délivré le ${now}</div>
+    </div>
+  </div>
+
+  <!-- IDENTITY -->
+  <div class="identity-grid">
+    <div class="identity-item"><label>Nom complet</label><span>${entry.etudiant}</span></div>
+    <div class="identity-item"><label>Matricule</label><span style="font-family:monospace;">${entry.matricule}</span></div>
+    <div class="identity-item"><label>Filière</label><span>${entry.filiere}</span></div>
+    <div class="identity-item"><label>Classe</label><span>${entry.classe}</span></div>
+    <div class="identity-item"><label>Année académique</label><span>2025-2026</span></div>
+    <div class="identity-item"><label>Semestre</label><span>Semestre 1 (S1)</span></div>
+  </div>
+
+  <!-- NOTES TABLE -->
+  <div class="section-title">Détail des Unités d'Enseignement</div>
+  <table>
+    <thead>
+      <tr>
+        <th style="text-align:left;">UE / Élément Constitutif</th>
+        <th>Moyenne</th>
+        <th>CC (40%)</th>
+        <th>Examen (60%)</th>
+        <th>Crédits</th>
+        <th>Résultat</th>
+      </tr>
+    </thead>
+    <tbody>${tableRows}</tbody>
+    <tfoot>
+      <tr>
+        <td>MOYENNE GÉNÉRALE PONDÉRÉE</td>
+        <td>${moy.toFixed(2)} / 20</td>
+        <td>—</td>
+        <td>—</td>
+        <td>${creditsTotal} / 30</td>
+        <td style="color:#6ee7b7;">${mention.toUpperCase()}</td>
+      </tr>
+    </tfoot>
+  </table>
+
+  <!-- RESULT STRIP -->
+  <div class="result-strip">
+    <div class="result-item"><div class="label">Moyenne générale</div><div class="value">${moy.toFixed(2)}<span style="font-size:12px;opacity:0.7;"> /20</span></div></div>
+    <div class="divider"></div>
+    <div class="result-item"><div class="label">Mention</div><div class="value mention">${mention}</div></div>
+    <div class="divider"></div>
+    <div class="result-item"><div class="label">Crédits validés</div><div class="value">${creditsTotal}<span style="font-size:12px;opacity:0.7;"> /30</span></div></div>
+    <div class="divider"></div>
+    <div class="result-item"><div class="label">Rang promo</div><div class="value">${rang}${typeof rang === "number" ? "<span style='font-size:12px;opacity:0.7;'>e</span>" : ""}</div></div>
+    <div class="divider"></div>
+    <div class="result-item"><div class="label">Décision jury</div><div class="value mention" style="color:${moy >= 10 ? "#6ee7b7" : "#fca5a5"};">${moy >= 10 ? "ADMIS(E)" : "AJOURNÉ(E)"}</div></div>
+  </div>
+
+  <!-- SIGNATURES -->
+  <div class="signatures">
+    <div class="sig-box">
+      <div class="sig-label">Le Directeur Académique</div>
+      <div class="sig-line">Signature &amp; Cachet Officiel</div>
+    </div>
+    <div class="sig-box">
+      <div class="sig-label">Le Directeur Général</div>
+      <div class="sig-line">Signature &amp; Cachet Officiel</div>
+    </div>
+    <div class="sig-box">
+      <div class="sig-label">Date de délivrance</div>
+      <div class="sig-line" style="color:#111827;font-weight:700;">${now}</div>
+    </div>
+  </div>
+
+  <!-- FOOTER -->
+  <div class="footer">
+    <span>EduManage — Institut Supérieur de Formation · Dakar, Sénégal</span>
+    <span>Ce document est officiel et certifié conforme aux registres de l'institution.</span>
+    <span>N° REL-S1-2026-${entry.matricule.split("-").pop()?.padStart(4,"0")}</span>
+  </div>
+
+  <script>window.onload = function(){ window.print(); }</script>
+</body>
+</html>`;
+}
+
+function printReleve(entry: ReleverEntry, promo: typeof MOYENNES_PROMO[0] | undefined) {
+  const html = buildPrintHtml(entry, promo);
+  const win = window.open("", "_blank", "width=900,height=1100");
+  if (!win) return;
+  win.document.write(html);
+  win.document.close();
+}
 
 export default function RelevesPage() {
   const [generating, setGenerating] = useState(false);
   const [progress, setProgress] = useState(0);
-  const [previewOpen, setPreviewOpen] = useState(false);
+  const [previewEntry, setPreviewEntry] = useState<ReleverEntry | null>(null);
+  const [search, setSearch] = useState("");
 
   const handleGenerateAll = () => {
     setGenerating(true);
     setProgress(0);
     const interval = setInterval(() => {
       setProgress((p) => {
-        if (p >= 100) {
-          clearInterval(interval);
-          setGenerating(false);
-          return 100;
-        }
-        return p + 10;
+        if (p >= 100) { clearInterval(interval); setGenerating(false); return 100; }
+        return p + 8;
       });
-    }, 200);
+    }, 150);
   };
 
-  const columns: Column<ReleverEntry>[] = [
-    { key: "etudiant", header: "Étudiant", sortable: true, render: (r) => <span className="font-medium text-foreground">{r.etudiant}</span> },
-    { key: "classe", header: "Classe", render: (r) => <span className="text-xs font-semibold px-2 py-0.5 bg-muted rounded-lg">{r.classe}</span> },
-    { key: "semestre", header: "Semestre", render: (r) => <span className="text-sm text-muted-foreground">{r.semestre}</span> },
-    {
-      key: "statut",
-      header: "Statut",
-      render: (r) => {
-        const s = STATUT_LABELS[r.statut];
-        return <span className={cn("text-xs font-medium px-2.5 py-1 rounded-full", s.class)}>{s.label}</span>;
-      },
-    },
-    {
-      key: "dateGeneration",
-      header: "Date génération",
-      render: (r) => <span className="text-xs text-muted-foreground">{r.dateGeneration ? formatDate(r.dateGeneration) : "—"}</span>,
-    },
-    {
-      key: "actions",
-      header: "Actions",
-      render: (r) => (
-        <div className="flex items-center gap-1">
-          <button onClick={(e) => { e.stopPropagation(); setPreviewOpen(true); }} className="p-1.5 rounded-lg hover:bg-muted text-muted-foreground hover:text-primary transition-colors" title="Aperçu">
-            <Eye size={14} />
-          </button>
-          <button onClick={(e) => e.stopPropagation()} className="p-1.5 rounded-lg hover:bg-muted text-muted-foreground hover:text-primary transition-colors" title="Télécharger PDF">
-            <Download size={14} />
-          </button>
-          <button onClick={(e) => e.stopPropagation()} className="p-1.5 rounded-lg hover:bg-muted text-muted-foreground hover:text-emerald-500 transition-colors" title="Envoyer par email">
-            <Send size={14} />
-          </button>
-        </div>
-      ),
-    },
-  ];
+  const previewPromo = previewEntry
+    ? MOYENNES_PROMO.find((m) => m.etudiantId === previewEntry.etudiantId)
+    : undefined;
+
+  const filtered = RELEVES.filter((r) =>
+    r.etudiant.toLowerCase().includes(search.toLowerCase()) ||
+    r.matricule.toLowerCase().includes(search.toLowerCase()) ||
+    r.classe.toLowerCase().includes(search.toLowerCase())
+  );
+
+  const stats = {
+    total: RELEVES.length,
+    envoyes: RELEVES.filter((r) => r.statut === "envoye").length,
+    generes: RELEVES.filter((r) => r.statut === "genere").length,
+    attente: RELEVES.filter((r) => r.statut === "en_attente").length,
+  };
 
   return (
     <div>
       <PageHeader
         breadcrumb={[{ label: "Admin" }, { label: "Évaluations" }, { label: "Relevés & Bulletins" }]}
         title="Relevés & Bulletins"
-        subtitle="Génération et envoi des relevés de notes officiels"
+        subtitle="Génération, prévisualisation et envoi des relevés de notes officiels"
         actions={
           <button onClick={handleGenerateAll} className="flex items-center gap-2 px-4 py-2 bg-primary text-white rounded-xl text-sm font-medium hover:bg-primary/90 transition-colors">
             <FileText size={14} /> Générer pour toute la promotion
@@ -99,6 +294,22 @@ export default function RelevesPage() {
         }
       />
 
+      {/* Stats */}
+      <div className="grid grid-cols-4 gap-4 mb-5">
+        {[
+          { label: "Total relevés", value: stats.total, color: "text-foreground" },
+          { label: "Envoyés", value: stats.envoyes, color: "text-emerald-600" },
+          { label: "Générés", value: stats.generes, color: "text-blue-600" },
+          { label: "En attente", value: stats.attente, color: "text-amber-600" },
+        ].map((s) => (
+          <div key={s.label} className="bg-card border border-border rounded-xl p-4" style={{ boxShadow: "var(--shadow-sm)" }}>
+            <div className={`text-2xl font-bold ${s.color}`}>{s.value}</div>
+            <div className="text-xs text-muted-foreground mt-0.5">{s.label}</div>
+          </div>
+        ))}
+      </div>
+
+      {/* Progress bar */}
       {generating && (
         <div className="bg-card border border-border rounded-xl p-5 mb-5" style={{ boxShadow: "var(--shadow-sm)" }}>
           <div className="flex items-center justify-between mb-2">
@@ -111,98 +322,241 @@ export default function RelevesPage() {
         </div>
       )}
 
-      <DataTable columns={columns as unknown as Column<Record<string, unknown>>[]} data={RELEVES as unknown as Record<string, unknown>[]} searchable searchPlaceholder="Rechercher un étudiant..." />
+      {/* Table */}
+      <div className="bg-card border border-border rounded-xl overflow-hidden" style={{ boxShadow: "var(--shadow-sm)" }}>
+        <div className="flex items-center justify-between p-4 border-b border-border">
+          <h3 className="text-sm font-semibold text-foreground">Liste des relevés</h3>
+          <input
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Rechercher un étudiant, matricule..."
+            className="px-3 py-1.5 text-sm border border-border rounded-lg bg-background focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary w-64"
+          />
+        </div>
+        <table className="w-full text-sm">
+          <thead>
+            <tr className="border-b border-border bg-muted/30">
+              {["Étudiant", "Matricule", "Classe", "Semestre", "Statut", "Date génération", "Actions"].map((h) => (
+                <th key={h} className="px-4 py-3 text-left text-xs font-semibold text-muted-foreground uppercase tracking-wide">{h}</th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {filtered.map((r) => {
+              const s = STATUT_LABELS[r.statut];
+              return (
+                <tr key={r.id} className="border-b border-border/60 hover:bg-muted/20 transition-colors">
+                  <td className="px-4 py-3 font-medium text-foreground">{r.etudiant}</td>
+                  <td className="px-4 py-3"><span className="font-mono text-xs text-muted-foreground">{r.matricule}</span></td>
+                  <td className="px-4 py-3"><span className="text-xs font-semibold px-2 py-0.5 bg-muted rounded-lg">{r.classe}</span></td>
+                  <td className="px-4 py-3 text-sm text-muted-foreground">{r.semestre}</td>
+                  <td className="px-4 py-3"><span className={cn("text-xs font-medium px-2.5 py-1 rounded-full", s.cls)}>{s.label}</span></td>
+                  <td className="px-4 py-3 text-xs text-muted-foreground">{r.dateGeneration ? formatDate(r.dateGeneration) : "—"}</td>
+                  <td className="px-4 py-3">
+                    <div className="flex items-center gap-1">
+                      <button
+                        onClick={() => setPreviewEntry(r)}
+                        className="p-1.5 rounded-lg hover:bg-primary/10 text-muted-foreground hover:text-primary transition-colors"
+                        title="Aperçu du relevé"
+                      >
+                        <Eye size={14} />
+                      </button>
+                      <button
+                        onClick={() => printReleve(r, MOYENNES_PROMO.find((m) => m.etudiantId === r.etudiantId))}
+                        className="p-1.5 rounded-lg hover:bg-primary/10 text-muted-foreground hover:text-primary transition-colors"
+                        title="Télécharger / Imprimer PDF"
+                      >
+                        <Download size={14} />
+                      </button>
+                      <button
+                        onClick={() => {}}
+                        className="p-1.5 rounded-lg hover:bg-emerald-50 text-muted-foreground hover:text-emerald-600 transition-colors"
+                        title="Envoyer par email"
+                      >
+                        <Send size={14} />
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
 
-      {/* Preview modal */}
-      {previewOpen && (
-        <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4" onClick={() => setPreviewOpen(false)}>
-          <div className="bg-white dark:bg-[#1e293b] rounded-2xl shadow-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
-            {/* A4 simulation */}
-            <div className="p-8 font-serif">
-              <div className="text-center border-b border-gray-200 pb-6 mb-6">
-                <div className="text-xs font-bold text-[#4f46e5] mb-1">EDUMANAGE INSTITUTE</div>
-                <h2 className="text-xl font-bold text-gray-900 dark:text-white">RELEVÉ DE NOTES OFFICIEL</h2>
-                <div className="text-xs text-gray-500 mt-1">Année Académique 2025-2026 · Semestre 1</div>
+      {/* ===== PREVIEW MODAL ===== */}
+      {previewEntry && (() => {
+        const promo = MOYENNES_PROMO.find((m) => m.etudiantId === previewEntry.etudiantId);
+        const moy = promo?.moyenneGenerale ?? 13.33;
+        const mention = promo?.mention ?? getMention(moy);
+        const creditsTotal = promo?.credits ?? 30;
+        const rang = promo?.rang ?? "—";
+
+        return (
+          <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4" onClick={() => setPreviewEntry(null)}>
+            <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-2xl w-full max-w-3xl max-h-[92vh] flex flex-col" onClick={(e) => e.stopPropagation()}>
+              {/* Modal header */}
+              <div className="flex items-center justify-between px-6 py-4 border-b border-gray-200 dark:border-slate-700 flex-shrink-0">
+                <div>
+                  <h3 className="text-base font-bold text-gray-900 dark:text-white">Aperçu — Relevé de Notes Officiel</h3>
+                  <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">{previewEntry.etudiant} · {previewEntry.matricule} · S1 2025-2026</p>
+                </div>
+                <button onClick={() => setPreviewEntry(null)} className="p-1.5 rounded-lg hover:bg-gray-100 dark:hover:bg-slate-700 transition-colors">
+                  <X size={16} className="text-gray-500" />
+                </button>
               </div>
-              <div className="grid grid-cols-2 gap-4 mb-6 text-sm">
-                <div>
-                  <span className="text-xs text-gray-500">Étudiant :</span>
-                  <div className="font-bold text-gray-900 dark:text-white">Moussa SY</div>
-                </div>
-                <div>
-                  <span className="text-xs text-gray-500">Matricule :</span>
-                  <div className="font-mono font-bold text-gray-900 dark:text-white">2025-LPIG-0001</div>
-                </div>
-                <div>
-                  <span className="text-xs text-gray-500">Filière :</span>
-                  <div className="font-bold text-gray-900 dark:text-white">LPIG</div>
-                </div>
-                <div>
-                  <span className="text-xs text-gray-500">Classe :</span>
-                  <div className="font-bold text-gray-900 dark:text-white">L1-INFO-A</div>
+
+              {/* A4 document preview */}
+              <div className="overflow-y-auto flex-1 p-6 bg-gray-100 dark:bg-slate-800">
+                <div className="bg-white text-gray-900 rounded-xl shadow-lg mx-auto" style={{ maxWidth: 680, padding: "32px 36px", fontFamily: "Georgia, serif" }}>
+
+                  {/* Document header */}
+                  <div className="flex items-start justify-between border-b-2 border-indigo-600 pb-5 mb-5">
+                    <div>
+                      <div style={{ fontFamily: "Arial, sans-serif", fontSize: 22, fontWeight: 900, color: "#4f46e5" }}>EduManage</div>
+                      <div style={{ fontSize: 9, color: "#6b7280", letterSpacing: 1, textTransform: "uppercase", marginTop: 2 }}>Institut Supérieur de Formation</div>
+                      <div style={{ fontSize: 9, color: "#9ca3af", marginTop: 4 }}>Dakar, Sénégal · Tél: +221 33 000 00 00</div>
+                    </div>
+                    <div style={{ width: 64, height: 64, border: "2px solid #4f46e5", borderRadius: "50%", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", color: "#4f46e5", textAlign: "center" }}>
+                      <span style={{ fontSize: 7, fontWeight: 700, fontFamily: "Arial" }}>OFFICIEL</span>
+                      <span style={{ fontSize: 10, fontWeight: 900, fontFamily: "Arial" }}>2025<br />2026</span>
+                      <span style={{ fontSize: 7, fontFamily: "Arial" }}>EduManage</span>
+                    </div>
+                    <div style={{ textAlign: "right" }}>
+                      <div style={{ fontSize: 17, fontWeight: 900, textTransform: "uppercase", letterSpacing: 0.5 }}>Relevé de Notes</div>
+                      <div style={{ fontSize: 11, color: "#4f46e5", fontWeight: 700, marginTop: 3, fontFamily: "Arial" }}>Semestriel Officiel</div>
+                      <div style={{ fontSize: 9, color: "#9ca3af", fontFamily: "monospace", marginTop: 3 }}>N° REL-S1-2026-{previewEntry.matricule.split("-").pop()?.padStart(4, "0")}</div>
+                      <div style={{ fontSize: 9, color: "#9ca3af", marginTop: 2 }}>Délivré le {formatDate(new Date())}</div>
+                    </div>
+                  </div>
+
+                  {/* Identity grid */}
+                  <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "8px 24px", background: "#f8faff", border: "1px solid #e0e7ff", borderRadius: 8, padding: "12px 16px", marginBottom: 16 }}>
+                    {[
+                      ["Nom complet", previewEntry.etudiant],
+                      ["Matricule", previewEntry.matricule],
+                      ["Filière", previewEntry.filiere],
+                      ["Classe", previewEntry.classe],
+                      ["Année académique", "2025-2026"],
+                      ["Semestre", "Semestre 1 (S1)"],
+                    ].map(([label, val]) => (
+                      <div key={label}>
+                        <div style={{ fontSize: 9, color: "#6b7280", textTransform: "uppercase", letterSpacing: "0.5px", fontFamily: "Arial", marginBottom: 2 }}>{label}</div>
+                        <div style={{ fontSize: 12, fontWeight: 700, fontFamily: "Arial" }}>{val}</div>
+                      </div>
+                    ))}
+                  </div>
+
+                  {/* Section title */}
+                  <div style={{ fontSize: 9, fontWeight: 800, textTransform: "uppercase", letterSpacing: 1, color: "#4f46e5", borderLeft: "3px solid #4f46e5", paddingLeft: 8, marginBottom: 8, fontFamily: "Arial" }}>Détail des Unités d'Enseignement</div>
+
+                  {/* Notes table */}
+                  <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 10.5, marginBottom: 14, border: "1px solid #dde3f0", borderRadius: 8, overflow: "hidden" }}>
+                    <thead>
+                      <tr style={{ background: "#4f46e5", color: "white" }}>
+                        {["UE / Élément Constitutif", "Moyenne", "CC (40%)", "Examen (60%)", "Crédits", "Résultat"].map((h) => (
+                          <th key={h} style={{ padding: "7px 9px", fontFamily: "Arial", fontSize: 9, fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.5px", textAlign: h === "UE / Élément Constitutif" ? "left" : "center" }}>{h}</th>
+                        ))}
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {UE_LINES.map(({ ue, ecs }) => {
+                        const mUE = moyenneUE(ecs);
+                        const credUE = ecs.reduce((s, ec) => s + ec.credits, 0);
+                        return [
+                          <tr key={ue} style={{ background: "#f0f4ff", fontWeight: 700 }}>
+                            <td style={{ padding: "6px 9px", fontSize: 10.5, color: "#1e3a8a", borderBottom: "1px solid #dde3f0" }}>{ue}</td>
+                            <td style={{ padding: "6px 9px", textAlign: "center", fontSize: 11, color: mUE >= 10 ? "#059669" : "#dc2626", fontWeight: 800, borderBottom: "1px solid #dde3f0" }}>{mUE.toFixed(2)}</td>
+                            <td style={{ padding: "6px 9px", textAlign: "center", color: "#9ca3af", borderBottom: "1px solid #dde3f0" }}>—</td>
+                            <td style={{ padding: "6px 9px", textAlign: "center", color: "#9ca3af", borderBottom: "1px solid #dde3f0" }}>—</td>
+                            <td style={{ padding: "6px 9px", textAlign: "center", fontSize: 10, color: "#6b7280", borderBottom: "1px solid #dde3f0" }}>{credUE}</td>
+                            <td style={{ padding: "6px 9px", textAlign: "center", borderBottom: "1px solid #dde3f0" }}>
+                              <span style={{ fontSize: 9, fontWeight: 700, padding: "2px 7px", borderRadius: 9999, background: mUE >= 10 ? "#d1fae5" : "#fee2e2", color: mUE >= 10 ? "#065f46" : "#991b1b" }}>{mUE >= 10 ? "VALIDÉ" : "NON VALIDÉ"}</span>
+                            </td>
+                          </tr>,
+                          ...ecs.map((ec) => {
+                            const noteEC = (ec.cc + ec.ef) / 2;
+                            return (
+                              <tr key={ec.libelle} style={{ borderBottom: "1px solid #f1f5f9" }}>
+                                <td style={{ padding: "5px 9px 5px 22px", fontSize: 10, color: "#374151" }}>↳ {ec.libelle}</td>
+                                <td style={{ padding: "5px 9px", textAlign: "center", fontSize: 10.5, color: noteEC >= 10 ? "#059669" : "#dc2626", fontWeight: 700 }}>{noteEC.toFixed(2)}</td>
+                                <td style={{ padding: "5px 9px", textAlign: "center", fontSize: 10, color: "#6b7280" }}>{ec.cc.toFixed(1)}</td>
+                                <td style={{ padding: "5px 9px", textAlign: "center", fontSize: 10, color: "#6b7280" }}>{ec.ef.toFixed(1)}</td>
+                                <td style={{ padding: "5px 9px", textAlign: "center", fontSize: 10, color: "#9ca3af" }}>{ec.credits}</td>
+                                <td style={{ padding: "5px 9px", textAlign: "center", fontSize: 10, color: "#d1d5db" }}>—</td>
+                              </tr>
+                            );
+                          })
+                        ];
+                      })}
+                    </tbody>
+                    <tfoot>
+                      <tr style={{ background: "#111827", color: "white" }}>
+                        <td style={{ padding: "9px 9px", fontFamily: "Arial", fontSize: 11, fontWeight: 900 }}>MOYENNE GÉNÉRALE PONDÉRÉE</td>
+                        <td style={{ padding: "9px 9px", textAlign: "center", fontSize: 12, fontWeight: 900 }}>{moy.toFixed(2)} / 20</td>
+                        <td colSpan={2} style={{ textAlign: "center", fontSize: 10, color: "#9ca3af" }}>—</td>
+                        <td style={{ padding: "9px 9px", textAlign: "center", fontSize: 11, fontWeight: 900 }}>{creditsTotal} / 30</td>
+                        <td style={{ padding: "9px 9px", textAlign: "center" }}>
+                          <span style={{ fontSize: 10, fontWeight: 800, color: "#6ee7b7" }}>{mention.toUpperCase()}</span>
+                        </td>
+                      </tr>
+                    </tfoot>
+                  </table>
+
+                  {/* Result strip */}
+                  <div style={{ display: "flex", gap: 0, background: "linear-gradient(135deg, #4f46e5, #7c3aed)", borderRadius: 8, padding: "12px 16px", marginBottom: 16, color: "white", alignItems: "center" }}>
+                    {[
+                      { label: "Moyenne", value: `${moy.toFixed(2)}/20` },
+                      { label: "Mention", value: mention },
+                      { label: "Crédits", value: `${creditsTotal}/30` },
+                      { label: "Rang", value: `${rang}e` },
+                      { label: "Décision", value: moy >= 10 ? "ADMIS(E)" : "AJOURNÉ(E)", color: moy >= 10 ? "#6ee7b7" : "#fca5a5" },
+                    ].map((item, i) => (
+                      <div key={i} style={{ flex: 1, textAlign: "center", ...(i > 0 ? { borderLeft: "1px solid rgba(255,255,255,0.2)" } : {}) }}>
+                        <div style={{ fontSize: 8, opacity: 0.75, textTransform: "uppercase", letterSpacing: "0.5px", fontFamily: "Arial" }}>{item.label}</div>
+                        <div style={{ fontSize: 15, fontWeight: 900, fontFamily: "Arial", marginTop: 3, color: item.color ?? "white" }}>{item.value}</div>
+                      </div>
+                    ))}
+                  </div>
+
+                  {/* Signatures */}
+                  <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 16 }}>
+                    {["Le Directeur Académique", "Le Directeur Général", "Date de délivrance"].map((sig, i) => (
+                      <div key={sig} style={{ borderTop: "1px solid #d1d5db", paddingTop: 8, textAlign: "center" }}>
+                        <div style={{ fontSize: 9, color: "#6b7280", textTransform: "uppercase", letterSpacing: "0.5px", marginBottom: 24, fontFamily: "Arial" }}>{sig}</div>
+                        <div style={{ fontSize: 9, color: i === 2 ? "#111827" : "#9ca3af", borderTop: "1px dashed #d1d5db", paddingTop: 4, fontWeight: i === 2 ? 700 : 400 }}>
+                          {i === 2 ? formatDate(new Date()) : "Signature & Cachet"}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+
+                  {/* Footer */}
+                  <div style={{ marginTop: 16, borderTop: "1px solid #e5e7eb", paddingTop: 8, display: "flex", justifyContent: "space-between", fontSize: 8, color: "#9ca3af", fontFamily: "Arial" }}>
+                    <span>EduManage — Institut Supérieur · Dakar, Sénégal</span>
+                    <span>Document officiel certifié conforme</span>
+                    <span>N° REL-S1-2026-{previewEntry.matricule.split("-").pop()?.padStart(4, "0")}</span>
+                  </div>
                 </div>
               </div>
-              <table className="w-full text-sm mb-6 border border-gray-200 rounded-xl overflow-hidden">
-                <thead>
-                  <tr className="bg-gray-50 dark:bg-gray-800">
-                    <th className="text-left px-3 py-2 text-xs font-semibold text-gray-600 dark:text-gray-400">UE / EC</th>
-                    <th className="text-center px-3 py-2 text-xs font-semibold text-gray-600 dark:text-gray-400">Note</th>
-                    <th className="text-center px-3 py-2 text-xs font-semibold text-gray-600 dark:text-gray-400">Crédits</th>
-                    <th className="text-center px-3 py-2 text-xs font-semibold text-gray-600 dark:text-gray-400">Résultat</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {[
-                    { libelle: "UE Fondements Informatique", note: 14.25, credits: 6, result: "VALIDÉ", isUE: true },
-                    { libelle: "↳ Architecture des Ordinateurs", note: 13.5, credits: 2, result: "", isUE: false },
-                    { libelle: "↳ Systèmes d'Exploitation", note: 15.0, credits: 4, result: "", isUE: false },
-                    { libelle: "UE Algorithmique", note: 13.75, credits: 8, result: "VALIDÉ", isUE: true },
-                    { libelle: "↳ Algorithmique I", note: 14.5, credits: 4, result: "", isUE: false },
-                    { libelle: "↳ Programmation C", note: 13.0, credits: 4, result: "", isUE: false },
-                  ].map((row, i) => (
-                    <tr key={i} className={cn("border-b border-gray-100 dark:border-gray-700", row.isUE && "bg-indigo-50/50 dark:bg-indigo-950/20 font-semibold")}>
-                      <td className="px-3 py-2 text-gray-900 dark:text-gray-100 text-xs">{row.libelle}</td>
-                      <td className="px-3 py-2 text-center text-xs font-bold" style={{ color: row.note >= 10 ? "#10b981" : "#ef4444" }}>{row.note || "—"}</td>
-                      <td className="px-3 py-2 text-center text-xs text-gray-500">{row.credits || "—"}</td>
-                      <td className="px-3 py-2 text-center">
-                        {row.result && (
-                          <span className={cn("text-[10px] font-bold px-2 py-0.5 rounded-full", row.result === "VALIDÉ" ? "bg-emerald-50 text-emerald-600" : "bg-red-50 text-red-500")}>
-                            {row.result}
-                          </span>
-                        )}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-                <tfoot>
-                  <tr className="bg-gray-900 dark:bg-gray-100">
-                    <td className="px-3 py-3 text-sm font-bold text-white dark:text-gray-900">MOYENNE GÉNÉRALE</td>
-                    <td className="px-3 py-3 text-center text-sm font-bold text-white dark:text-gray-900">13.33</td>
-                    <td className="px-3 py-3 text-center text-sm font-bold text-white dark:text-gray-900">30</td>
-                    <td className="px-3 py-3 text-center text-sm font-bold text-emerald-400 dark:text-emerald-600">ASSEZ BIEN</td>
-                  </tr>
-                </tfoot>
-              </table>
-              <div className="grid grid-cols-2 gap-8 mt-8">
-                <div className="text-center">
-                  <div className="text-xs text-gray-500 mb-8">Le Directeur Académique</div>
-                  <div className="border-t border-gray-300 pt-2 text-xs text-gray-400">Signature & Cachet</div>
-                </div>
-                <div className="text-center">
-                  <div className="text-xs text-gray-500 mb-8">Date de délivrance</div>
-                  <div className="border-t border-gray-300 pt-2 text-xs text-gray-900 dark:text-white font-semibold">{formatDate(new Date())}</div>
+
+              {/* Modal footer */}
+              <div className="flex justify-between items-center px-6 py-4 border-t border-gray-200 dark:border-slate-700 flex-shrink-0 bg-gray-50 dark:bg-slate-800/50 rounded-b-2xl">
+                <span className="text-xs text-muted-foreground">Aperçu fidèle au document imprimé en A4</span>
+                <div className="flex gap-3">
+                  <button onClick={() => setPreviewEntry(null)} className="px-4 py-2 border border-border rounded-xl text-sm hover:bg-muted transition-colors">Fermer</button>
+                  <button
+                    onClick={() => printReleve(previewEntry, promo)}
+                    className="flex items-center gap-1.5 px-5 py-2 bg-primary text-white rounded-xl text-sm font-medium hover:bg-primary/90 transition-colors"
+                  >
+                    <Printer size={14} /> Imprimer / Exporter PDF
+                  </button>
                 </div>
               </div>
-            </div>
-            <div className="flex justify-end gap-3 px-8 py-4 border-t border-border">
-              <button onClick={() => setPreviewOpen(false)} className="px-4 py-2 border border-border rounded-xl text-sm hover:bg-muted transition-colors">Fermer</button>
-              <button className="flex items-center gap-1.5 px-4 py-2 bg-primary text-white rounded-xl text-sm font-medium hover:bg-primary/90 transition-colors">
-                <Download size={14} /> Télécharger PDF
-              </button>
             </div>
           </div>
-        </div>
-      )}
+        );
+      })()}
     </div>
   );
 }
