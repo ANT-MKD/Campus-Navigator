@@ -235,15 +235,75 @@ export default function StudentDossierPage({ id }: StudentDossierPageProps) {
           </div>
         )}
 
-        {activeTab === "absences" && (
-          <div>
-            <h3 className="font-bold text-foreground mb-4" style={{ fontFamily: "Outfit, sans-serif" }}>Absences</h3>
-            <div className="text-center py-8 text-muted-foreground text-sm">
-              <Calendar size={32} className="mx-auto mb-2 opacity-30" />
-              Aucune absence enregistrée pour cet étudiant
+        {activeTab === "absences" && (() => {
+          const ABSENCES_MOCK = [
+            { id: "ab1", date: "2025-10-07", heure: "08:00–10:00", ec: "Algorithmique I", type: "CM", justifie: false, motif: "" },
+            { id: "ab2", date: "2025-10-21", heure: "14:00–16:00", ec: "Algorithmique I", type: "TD", justifie: true, motif: "Certificat médical" },
+            { id: "ab3", date: "2025-11-04", heure: "10:30–12:30", ec: "Programmation C", type: "TP", justifie: false, motif: "" },
+            { id: "ab4", date: "2025-11-18", heure: "08:00–10:00", ec: "Systèmes d'Exploitation", type: "CM", justifie: true, motif: "Deuil familial" },
+            { id: "ab5", date: "2025-12-09", heure: "14:00–16:00", ec: "Architecture des Ordinateurs", type: "TD", justifie: false, motif: "" },
+          ];
+          const nbTotal = ABSENCES_MOCK.length;
+          const nbJustif = ABSENCES_MOCK.filter((a) => a.justifie).length;
+          const nbNonJustif = nbTotal - nbJustif;
+          const tauxPresence = Math.round(((52 - nbTotal) / 52) * 100);
+          return (
+            <div>
+              <div className="flex items-center justify-between mb-5">
+                <h3 className="font-bold text-foreground" style={{ fontFamily: "Outfit, sans-serif" }}>Suivi des Absences — S1 2025-2026</h3>
+              </div>
+              {/* Stats */}
+              <div className="grid grid-cols-4 gap-3 mb-5">
+                {[
+                  { label: "Total absences", value: nbTotal, color: "text-foreground" },
+                  { label: "Non justifiées", value: nbNonJustif, color: "text-red-500" },
+                  { label: "Justifiées", value: nbJustif, color: "text-amber-600" },
+                  { label: "Taux de présence", value: `${tauxPresence}%`, color: "text-emerald-600" },
+                ].map((s) => (
+                  <div key={s.label} className="bg-muted/30 rounded-xl p-3 text-center border border-border">
+                    <div className={`text-2xl font-bold ${s.color}`}>{s.value}</div>
+                    <div className="text-xs text-muted-foreground mt-0.5">{s.label}</div>
+                  </div>
+                ))}
+              </div>
+              {/* Progress bar */}
+              <div className="mb-5">
+                <div className="flex justify-between text-xs text-muted-foreground mb-1">
+                  <span>Taux de présence global</span>
+                  <span className="font-semibold text-emerald-600">{tauxPresence}%</span>
+                </div>
+                <div className="h-2 bg-muted rounded-full overflow-hidden">
+                  <div className="h-full bg-emerald-500 rounded-full" style={{ width: `${tauxPresence}%` }} />
+                </div>
+              </div>
+              {/* Absence list */}
+              <div className="space-y-2">
+                {ABSENCES_MOCK.map((ab) => (
+                  <div key={ab.id} className={cn("flex items-center gap-4 p-4 rounded-xl border transition-colors",
+                    ab.justifie ? "bg-amber-50/50 dark:bg-amber-950/20 border-amber-100 dark:border-amber-900/40" : "bg-red-50/50 dark:bg-red-950/20 border-red-100 dark:border-red-900/40"
+                  )}>
+                    <div className={cn("w-2 h-10 rounded-full flex-shrink-0", ab.justifie ? "bg-amber-400" : "bg-red-400")} />
+                    <div className="flex-1">
+                      <div className="text-sm font-medium text-foreground">{ab.ec}</div>
+                      <div className="text-xs text-muted-foreground">{new Date(ab.date).toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" })} · {ab.heure}</div>
+                    </div>
+                    <div className="text-center">
+                      <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-muted text-muted-foreground">{ab.type}</span>
+                    </div>
+                    <div className="text-right">
+                      <span className={cn("text-xs font-semibold px-2.5 py-1 rounded-full",
+                        ab.justifie ? "bg-amber-50 text-amber-700 dark:bg-amber-950 dark:text-amber-300" : "bg-red-50 text-red-600 dark:bg-red-950 dark:text-red-300"
+                      )}>
+                        {ab.justifie ? "Justifiée" : "Non justifiée"}
+                      </span>
+                      {ab.motif && <div className="text-[10px] text-muted-foreground mt-0.5">{ab.motif}</div>}
+                    </div>
+                  </div>
+                ))}
+              </div>
             </div>
-          </div>
-        )}
+          );
+        })()}
       </div>
     </div>
   );

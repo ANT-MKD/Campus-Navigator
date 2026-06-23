@@ -147,12 +147,94 @@ export default function TeacherDossierPage({ id }: TeacherDossierPageProps) {
           </div>
         )}
 
-        {activeTab === "planning" && (
-          <div className="text-center py-8 text-muted-foreground text-sm">
-            <Calendar size={32} className="mx-auto mb-2 opacity-30" />
-            Planning disponible dans la vue Emploi du Temps
-          </div>
-        )}
+        {activeTab === "planning" && (() => {
+          const JOURS = ["Lun", "Mar", "Mer", "Jeu", "Ven", "Sam"];
+          const teacherSeances = SEANCES.filter((s) => s.prof.includes(teacher.nom));
+          const TYPE_COLORS: Record<string, { bg: string; border: string; text: string }> = {
+            CM: { bg: "#eef2ff", border: "#4f46e5", text: "#4f46e5" },
+            TD: { bg: "#ecfdf5", border: "#10b981", text: "#10b981" },
+            TP: { bg: "#f5f3ff", border: "#8b5cf6", text: "#8b5cf6" },
+          };
+          const HOURS = Array.from({ length: 9 }, (_, i) => i + 8);
+          function timeToH(t: string) { const [h, m] = t.split(":").map(Number); return h + m / 60; }
+          const totalH = teacherSeances.reduce((s, se) => s + (timeToH(se.heureFin) - timeToH(se.heureDebut)), 0);
+          return (
+            <div>
+              <div className="flex items-center justify-between mb-4">
+                <h3 className="font-bold text-foreground" style={{ fontFamily: "Outfit, sans-serif" }}>Planning hebdomadaire</h3>
+                <div className="flex gap-3 text-xs">
+                  {Object.entries(TYPE_COLORS).map(([t, c]) => (
+                    <span key={t} className="flex items-center gap-1.5 font-medium" style={{ color: c.text }}>
+                      <span className="w-2.5 h-2.5 rounded-sm" style={{ background: c.bg, border: `1.5px solid ${c.border}` }} />{t}
+                    </span>
+                  ))}
+                </div>
+              </div>
+              {/* Volume stats */}
+              <div className="grid grid-cols-3 gap-3 mb-4">
+                {[
+                  { label: "Séances / semaine", value: teacherSeances.length },
+                  { label: "Heures / semaine", value: `${totalH}h` },
+                  { label: "Classes", value: [...new Set(teacherSeances.map(s => s.classe))].length },
+                ].map((s) => (
+                  <div key={s.label} className="bg-muted/30 rounded-xl p-3 text-center border border-border">
+                    <div className="text-xl font-bold text-foreground">{s.value}</div>
+                    <div className="text-xs text-muted-foreground">{s.label}</div>
+                  </div>
+                ))}
+              </div>
+              {/* Mini calendar grid */}
+              {teacherSeances.length === 0 ? (
+                <div className="text-center py-8 text-muted-foreground text-sm">
+                  <Calendar size={32} className="mx-auto mb-2 opacity-30" />
+                  Aucune séance trouvée pour cet enseignant
+                </div>
+              ) : (
+                <div className="rounded-xl border border-border overflow-hidden">
+                  <div className="grid" style={{ gridTemplateColumns: "48px repeat(6, 1fr)" }}>
+                    <div className="bg-muted/30 border-b border-r border-border h-9" />
+                    {JOURS.map((j, i) => (
+                      <div key={j} className="bg-muted/30 border-b border-r border-border last:border-r-0 flex items-center justify-center h-9">
+                        <span className="text-xs font-semibold text-muted-foreground">{j}</span>
+                      </div>
+                    ))}
+                  </div>
+                  <div className="grid relative" style={{ gridTemplateColumns: "48px repeat(6, 1fr)" }}>
+                    <div className="border-r border-border">
+                      {HOURS.map((h) => (
+                        <div key={h} className="h-14 border-b border-border/50 last:border-0 flex items-start justify-end pr-1.5 pt-1">
+                          <span className="text-[9px] text-muted-foreground">{h}:00</span>
+                        </div>
+                      ))}
+                    </div>
+                    {JOURS.map((_, dayIdx) => {
+                      const dayNum = dayIdx + 1;
+                      const daySeances = teacherSeances.filter((s) => s.jour === dayNum);
+                      return (
+                        <div key={dayIdx} className="relative border-r border-border last:border-r-0">
+                          {HOURS.map((h) => <div key={h} className="h-14 border-b border-border/40 last:border-0" />)}
+                          {daySeances.map((s) => {
+                            const PX_PER_H = 56;
+                            const top = (timeToH(s.heureDebut) - 8) * PX_PER_H;
+                            const height = (timeToH(s.heureFin) - timeToH(s.heureDebut)) * PX_PER_H;
+                            const c = TYPE_COLORS[s.type] ?? TYPE_COLORS.CM;
+                            return (
+                              <div key={s.id} className="absolute left-0.5 right-0.5 rounded-md px-1.5 py-1 overflow-hidden" style={{ top, height, background: c.bg, borderLeft: `2.5px solid ${c.border}` }}>
+                                <div className="text-[9px] font-bold truncate" style={{ color: c.text }}>{s.ec}</div>
+                                <div className="text-[8px] text-muted-foreground truncate">{s.classe} · {s.salle}</div>
+                                <div className="text-[8px] text-muted-foreground">{s.heureDebut}–{s.heureFin}</div>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+            </div>
+          );
+        })()}
 
         {activeTab === "vacations" && (
           <div>
